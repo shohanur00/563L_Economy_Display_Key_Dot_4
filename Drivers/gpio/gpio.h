@@ -57,6 +57,8 @@ typedef enum
     LOG_UART_TX,
     BOOTLOADER_UART_TX,
     BOOTLOADER_UART_RX,
+    SOFT_SERIAL_CLK,
+    SOFT_SERIAL_DIO,
     GPIO_COUNT
 
 } GPIO_Name_t;
