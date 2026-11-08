@@ -245,7 +245,9 @@ else()
 
         Drivers/tm1648a/tm1648a.c
         Drivers/softserial/soft_serial.c
-
+        Drivers/display/display.c
+        Drivers/captouch/captouch.c
+        Drivers/captouch/captouch_hal.c
 
     )
 

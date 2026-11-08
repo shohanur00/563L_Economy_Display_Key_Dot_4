@@ -3,7 +3,7 @@
 #ifndef  _TM1648A_H_
 #define  _TM1648A_H_
 
-#include "stm32g030xx.h"
+#include <stdint.h>
 
 
 #define  TM1648A_CAPTOUCH_CHANNELS             5U

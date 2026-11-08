@@ -1,11 +1,7 @@
 
-
-
-#include "stm32g030xx.h"
-#include "timebase.h"
 #include "tm1648a.h"
-#include "debug.h"
-#include "i2c.h"
+#include "softserial/soft_serial.h"
+#include "stm32g030xx.h"
 
 
 #define  TM1648A_DISP_MODE_REG       0xBD
@@ -67,9 +63,9 @@ static tm1648a_t TM1648A;
 
 static uint8_t tm1648a_seg_val[23] = {
 	
-	/*
-	//Binary integer generates warnings
-	0b00111111, //0           Index 0
+	
+  //Binary integer generates warnings
+  0b00111111, //0           Index 0
   0b00000110, //1           Index 1
   0b01011011, //2           Index 2
   0b01001111, //3           Index 3
@@ -92,32 +88,32 @@ static uint8_t tm1648a_seg_val[23] = {
   0b01110110, //'H'         Index 20
   0b00000000, //Customized1 Index 21
   0b00000000  //Customized2 Index 22
-	*/
 	
 	
-	0x3F,       //0           Index 0
-  0x06,       //1           Index 1
-  0x5B,       //2           Index 2
-  0x4F,       //3           Index 3
-  0x66,       //4           Index 4
-  0x6D,       //5           Index 5
-  0x7D,       //6           Index 6
-  0x07,       //7           Index 7
-  0x7F,       //8           Index 8
-  0x6F,       //9           Index 9
-  0x00,       //Null        Index 10
-  0x40,       //'-'         Index 11
-  0x77,       //'A'         Index 12
-  0x7C,       //'b'         Index 13
-  0x39,       //'C'         Index 14
-  0x5E,       //'d'         Index 15
-  0x79,       //'E'         Index 16
-  0x71,       //'F'         Index 17
-  0x38,       //'L'         Index 18
-  0x3E,       //'U'         Index 19
-  0x76,       //'H'         Index 20
-  0x00,       //Customized1 Index 21
-  0x00        //Customized2 Index 22
+	
+//   0x3F,       //0           Index 0
+//   0x06,       //1           Index 1
+//   0x5B,       //2           Index 2
+//   0x4F,       //3           Index 3
+//   0x66,       //4           Index 4
+//   0x6D,       //5           Index 5
+//   0x7D,       //6           Index 6
+//   0x07,       //7           Index 7
+//   0x7F,       //8           Index 8
+//   0x6F,       //9           Index 9
+//   0x00,       //Null        Index 10
+//   0x40,       //'-'         Index 11
+//   0x77,       //'A'         Index 12
+//   0x7C,       //'b'         Index 13
+//   0x39,       //'C'         Index 14
+//   0x5E,       //'d'         Index 15
+//   0x79,       //'E'         Index 16
+//   0x71,       //'F'         Index 17
+//   0x38,       //'L'         Index 18
+//   0x3E,       //'U'         Index 19
+//   0x76,       //'H'         Index 20
+//   0x00,       //Customized1 Index 21
+//   0x00        //Customized2 Index 22
 	
 	
 };
@@ -153,7 +149,7 @@ void TM1648A_Struct_Init(void){
 
 void TM1648A_Write_Digit_Reg(uint8_t digit, uint8_t val){
 	if( digit <= 0x0F ){
-    I2C_Soft_Write_Byte(TM1648A_DISP_ADDR_REG+(digit*2), val);
+    SoftSerial_Write_Byte(TM1648A_DISP_ADDR_REG+(digit*2), val);
   }
 	else{
 		TM1648A.Error = TM1648A_ERROR_REG_WRITE_VALUE_OUTSIDE_BOUNDARY;
@@ -162,7 +158,7 @@ void TM1648A_Write_Digit_Reg(uint8_t digit, uint8_t val){
 
 void TM1648A_Write_Brightness_Reg(uint8_t val){
 	if( val <= 7 ){
-	  I2C_Soft_Write_Byte(TM1648A_DISP_BRIGHTNESS_REG, (val & TM1648A_DISP_BRIGHTNESS_MSK)|TM1648A_DISP_BRIGHTNESS_ON);
+	  SoftSerial_Write_Byte(TM1648A_DISP_BRIGHTNESS_REG, (val & TM1648A_DISP_BRIGHTNESS_MSK)|TM1648A_DISP_BRIGHTNESS_ON);
   }
   else{
 		TM1648A.Error = TM1648A_ERROR_REG_WRITE_VALUE_OUTSIDE_BOUNDARY;
@@ -178,10 +174,16 @@ void TM1648A_Write_Digit_Val(uint8_t digit, uint8_t val){
 
 
 
-
-
-
-
+static void TM1648A_Delay_Ms(uint32_t delay_ms)
+{
+    while (delay_ms--)
+    {
+        for (volatile uint32_t i = 0U; i < 4000U; i++)
+        {
+            __NOP();
+        }
+    }
+}
 
 
 
@@ -481,14 +483,14 @@ void TM1648A_Update_Display(void){
 
 void TM1648A_Init(void){
 	TM1648A_Struct_Init();
-	I2C_Init();
-	I2C_Soft_Write_Byte(TM1648A_DISP_MODE_REG, TM1648A_DISP_MODE_7D10S);
-	Timebase_Timer_Delay_SubSeconds(2);
+	SoftSerial_Init();
+	SoftSerial_Write_Byte(TM1648A_DISP_MODE_REG, TM1648A_DISP_MODE_7D10S);
+	TM1648A_Delay_Ms(2);
 	for(uint8_t i = 1; i < 8; i++){
 		TM1648A_Write_Digit_Val(i , 0);
 	}
-	Timebase_Timer_Delay_SubSeconds(2);
-	I2C_Soft_Write_Byte(TM1648A_DISP_BRIGHTNESS_REG, TM1648A_DISP_BRIGHTNESS_ON | (TM1648A_DISP_BRIGHTNESS_MSK & 0x07));
+	TM1648A_Delay_Ms(2);
+	SoftSerial_Write_Byte(TM1648A_DISP_BRIGHTNESS_REG, TM1648A_DISP_BRIGHTNESS_ON | (TM1648A_DISP_BRIGHTNESS_MSK & 0x07));
 }
 
 
@@ -885,7 +887,7 @@ void TM1648A_CapTouch_Struct_Init(void){
 
 uint8_t TM1648A_CapTouch_Read_Touch_Reg(void){
 	uint8_t temp = 0, val = 0;
-	if(I2C_Soft_Read_Byte(TM1648A_CAPTOUCH_REG, &temp)){
+	if(SoftSerial_Read_Byte(TM1648A_CAPTOUCH_REG, &temp)){
 		val = temp;
 	}
   return val;
@@ -1021,10 +1023,10 @@ void TM1648A_Display_Init(void){
 	TM1648A_Set_Requested_Brightness_Val(7);
 	TM1648A_Display_All_Segments_On();
 	TM1648A_Update_Display();
-	Timebase_Timer_Delay_SubSeconds(1000);
+	TM1648A_Delay_Ms(1000);
 	TM1648A_Display_All_Segments_Off();
 	TM1648A_Update_Display();
-	Timebase_Timer_Delay_SubSeconds(200);
+	TM1648A_Delay_Ms(200);
 	
 	
 }
