@@ -96,10 +96,11 @@ void Firmware_Loop(void)
     if(TimeCore_ContinousExpiredEvent(rfRate_timer))
     {
         // LOG_INFO(LOG_MODULE_SYSTEM,"REG:%b",CapTouch_Constant_Pressed_Single_Channel(2));
-        Display_Update();
+        
 
     }
 
+    Display_Update();
     TimeCore_MainLoop();
     CapTouch_Scan_Sensors(TimeCore_GetTick());
     LOG_MainLoop(TimeCore_GetTick());
