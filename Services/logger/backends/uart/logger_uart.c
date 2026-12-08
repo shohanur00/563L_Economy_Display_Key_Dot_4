@@ -130,9 +130,8 @@ static void LOG_UART_Config(void)
 
 #endif
 
-    /* Enable transmitter, receiver and UART peripheral */
+    /* Enable transmitter and UART peripheral */
     uart->CR1 |= USART_CR1_TE;
-    uart->CR1 |= USART_CR1_RE;
     uart->CR1 |= USART_CR1_UE;
 }
 
