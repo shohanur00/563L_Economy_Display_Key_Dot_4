@@ -177,7 +177,7 @@ The communication workbook specifies:
 - Slave: **Mainboard**, header `0x5A`.
 - Frame fields: Header, Length, CheckSum, CMD, Data, CRC16.
 - CheckSum: `0x100 - sum(all data bytes except the checksum byte)` (low 8 bits on the wire).
-- CRC implementation uses the workbook's 16-entry lookup table, initial value `0xFFFF), reflected polynomial `0xA001`, then byte-swaps the result for transmission.
+- CRC implementation uses the workbook's 16-entry lookup table, initial value `0xFFFF`, reflected polynomial `0xA001`, then byte-swaps the result for transmission.
 
 ### Command ownership
 
