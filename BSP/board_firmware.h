@@ -29,8 +29,8 @@
 
 #define LOG_UART_INSTANCE            2U
 #define LOG_UART_BAUDRATE            38400U
-#define LOG_UART_PARITY              UART_PARITY_NONE
-#define LOG_UART_STOP_BITS           UART_STOPBITS_1
+#define LOG_UART_PARITY              COMMON_UART_PARITY_NONE
+#define LOG_UART_STOP_BITS           COMMON_UART_STOPBITS_1
 
 
 #if LOG_USE_UART == ENABLE
