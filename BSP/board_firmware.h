@@ -28,7 +28,7 @@
 #define LOG_USE_RTT                  DISABLE
 
 #define LOG_UART_INSTANCE            2U
-#define LOG_UART_BAUDRATE            115200U
+#define LOG_UART_BAUDRATE            38400U
 #define LOG_UART_PARITY              UART_PARITY_NONE
 #define LOG_UART_STOP_BITS           UART_STOPBITS_1
 
@@ -37,11 +37,15 @@
 
 #define LOG_UART_TX_PORT             GPIOA
 #define LOG_UART_TX_PIN              2U
+#define LOG_UART_RX_PORT             GPIOA
+#define LOG_UART_RX_PIN              3U
 
 #else
 
 #define LOG_UART_TX_PORT             NULL
 #define LOG_UART_TX_PIN              0
+#define LOG_UART_RX_PORT             NULL
+#define LOG_UART_RX_PIN              0
 
 #endif
 
