@@ -10,6 +10,7 @@
 // #include "tm1648a/tm1648a.h"
 #include "captouch/captouch.h"
 #include "display/display.h"
+#include "uart/uart_driver.h"
 
 
 
@@ -28,6 +29,16 @@ void Firmware_Setup(void)
     SystemClock_Init();
 
     GPIO_Init();
+
+    UART_Driver_Init(
+        COMM_UART_INSTANCE,
+        UART_ENABLE,
+        UART_ENABLE,
+        COMM_UART_BAUDRATE,
+        COMM_UART_PARITY,
+        COMM_UART_STOP_BITS
+    );
+    UART_Driver_Rx_Interrupt_Enable(COMM_UART_INSTANCE);
 
     TimeCore_Init();
 
