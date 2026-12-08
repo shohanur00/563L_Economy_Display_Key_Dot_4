@@ -43,7 +43,7 @@ typedef           int16_t                       captouch_data_t;
 /*
  * intermediate signal conditioning and timing parameters
  */
-#define           CAPTOUCH_CONFIDENCE_COUNTER_THRESHOLD  (    3L)
+#define           CAPTOUCH_CONFIDENCE_COUNTER_THRESHOLD  (    1L)
 #define           CAPTOUCH_SHORT_PRESS_TIME_MIN          (    5U)
 #define           CAPTOUCH_SHORT_PRESS_TIME_MAX          (  700U)
 #define           CAPTOUCH_LONG_PRESS_START_CNT_TIME     (  750L)
