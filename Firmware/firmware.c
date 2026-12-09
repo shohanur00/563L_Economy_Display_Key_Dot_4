@@ -62,7 +62,7 @@ void Firmware_Loop(void)
 
     if (TimeCore_ContinousExpiredEvent(LED_timer))
     {
-        LOG_INFO(LOG_MODULE_SYSTEM, "Firmware Running...");
+        // LOG_INFO(LOG_MODULE_SYSTEM, "Firmware Running...");
     }
 
     if (CapTouch_Short_Pressed_Single_Channel(2))
