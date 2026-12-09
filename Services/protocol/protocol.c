@@ -52,17 +52,9 @@ void Protocol_SetFrameHandler(Protocol_FrameHandler_t handler)
 void Protocol_Process(void)
 {
     uint8_t data;
-    const uint8_t *frame;
-    uint16_t frame_length;
 
     while (UART_Driver_ReadByte(COMM_UART_INSTANCE, &data))
     {
-        if (Protocol_Parser_PushByte(data, &frame, &frame_length))
-        {
-            if (protocol_frame_handler != 0)
-            {
-                protocol_frame_handler(frame, frame_length);
-            }
-        }
+        LOG_INFO(LOG_MODULE_SYSTEM, "UART1 RX: %02X", data);
     }
 }
