@@ -72,13 +72,14 @@ void Firmware_Loop(void)
 
     if(TimeCore_ContinousExpiredEvent(LED_timer))
     {
-        GPIO_Toggle(GPIO_LED); // Toggle the LED state
+        // GPIO_Toggle(GPIO_LED); // Toggle the LED state
         // LOG_INFO(LOG_MODULE_SYSTEM,"Firmware Running..."); 
         // TM1648A_Write_Digit_Reg(0,9);
         // Display_WriteRightNumber(24);  // শুধু 1 দেখানোর চেষ্টা
         
         /* LOG_Disable(); */
         /* SWD_TestReadDPIDCODE(); */
+        LOG_INFO(LOG_MODULE_SYSTEM,"Firmware Running...");
     }
 
 
@@ -107,7 +108,7 @@ void Firmware_Loop(void)
     if(TimeCore_ContinousExpiredEvent(rfRate_timer))
     {
         // LOG_INFO(LOG_MODULE_SYSTEM,"REG:%b",CapTouch_Constant_Pressed_Single_Channel(2));
-        
+        // LOG_INFO(LOG_MODULE_SYSTEM,"REG:%b",CapTouch_Constant_Pressed_Single_Channel(3));
 
     }
 
