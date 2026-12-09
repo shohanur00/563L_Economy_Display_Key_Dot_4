@@ -74,6 +74,50 @@ static uint8_t SoftSerial_Read_Pin(GPIO_TypeDef *port, uint32_t pin)
 }
 
 /* ============================================================
+ * Structure initialization
+ * ============================================================ */
+
+static void SoftSerial_Struct_Init(void)
+{
+    SoftSerial.TotalSlaves = 0U;
+    SoftSerial.TargetAddress = 0x00U;
+    SoftSerial.LastAckSts = SOFT_SERIAL_NACKED;
+    SoftSerial.Error = SOFT_SERIAL_ERROR_NONE;
+}
+
+/* ============================================================
+ * GPIO initialization and control
+ * ============================================================ */
+
+void SoftSerial_GPIO_Init(void)
+{
+    /* Release both open-drain bus lines. External pull-ups are required. */
+    SoftSerial_Set_Pin_Input(SOFT_SERIAL_CLK_PORT, SOFT_SERIAL_CLK_PIN);
+    SoftSerial_Set_Pin_Input(SOFT_SERIAL_DIO_PORT, SOFT_SERIAL_DIO_PIN);
+}
+
+void SoftSerial_Set_SCL(uint8_t logic)
+{
+    SoftSerial_Write_Pin(SOFT_SERIAL_CLK_PORT, SOFT_SERIAL_CLK_PIN, logic);
+}
+
+uint8_t SoftSerial_Get_SCL(void)
+{
+    return SoftSerial_Read_Pin(SOFT_SERIAL_CLK_PORT, SOFT_SERIAL_CLK_PIN);
+}
+
+void SoftSerial_Set_SDA(uint8_t logic)
+{
+    SoftSerial_Write_Pin(SOFT_SERIAL_DIO_PORT, SOFT_SERIAL_DIO_PIN, logic);
+}
+
+uint8_t SoftSerial_Get_SDA(void)
+{
+    SoftSerial_Set_Pin_Input(SOFT_SERIAL_DIO_PORT, SOFT_SERIAL_DIO_PIN);
+    return SoftSerial_Read_Pin(SOFT_SERIAL_DIO_PORT, SOFT_SERIAL_DIO_PIN);
+}
+
+/* ============================================================
  * Timing
  * ============================================================ */
 
