@@ -35,6 +35,15 @@ void Firmware_Setup(void)
 
     UART_Driver_Rx_Interrupt_Enable(COMM_UART_INSTANCE);
 
+    {
+        static const uint8_t tx_test_message[] = "UART1 DRIVER TX TEST\r\n";
+        UART_Driver_Write(
+            COMM_UART_INSTANCE,
+            tx_test_message,
+            sizeof(tx_test_message) - 1U
+        );
+    }
+
     Protocol_Init();
     TimeCore_Init();
     LOG_Init();
