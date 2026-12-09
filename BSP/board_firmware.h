@@ -56,7 +56,7 @@
  * ========================================================================== */
 
 #define COMM_UART_INSTANCE            1U
-#define COMM_UART_BAUDRATE             38400U
+#define COMM_UART_BAUDRATE             9600U
 #define COMM_UART_PARITY               UART_PARITY_NONE
 #define COMM_UART_STOP_BITS            UART_STOP_BITS_1
 
