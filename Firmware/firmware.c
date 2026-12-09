@@ -81,7 +81,7 @@ void Firmware_Loop(void)
         
         /* LOG_Disable(); */
         /* SWD_TestReadDPIDCODE(); */
-        LOG_INFO(LOG_MODULE_SYSTEM,"Firmware Running...");
+        // LOG_INFO(LOG_MODULE_SYSTEM,"Firmware Running...");
     }
 
 
