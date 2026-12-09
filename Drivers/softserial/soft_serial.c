@@ -1,6 +1,5 @@
-#include "stm32g030xx.h"
+#include "board.h"
 #include "soft_serial.h"
-#include "gpio/gpio.h"
 
 /* ============================================================
  * Private data structure
