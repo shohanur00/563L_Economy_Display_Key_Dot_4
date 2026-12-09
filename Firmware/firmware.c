@@ -11,6 +11,7 @@
 #include "captouch/captouch.h"
 #include "display/display.h"
 #include "uart/uart_driver.h"
+#include "protocol/protocol.h"
 
 
 
@@ -38,6 +39,7 @@ void Firmware_Setup(void)
         COMM_UART_PARITY,
         COMM_UART_STOP_BITS
     );
+    Protocol_Init();
     UART_Driver_Rx_Interrupt_Enable(COMM_UART_INSTANCE);
 
     TimeCore_Init();
@@ -67,7 +69,7 @@ void Firmware_Setup(void)
 
 void Firmware_Loop(void)
 {
-    /* Firmware main loop */
+    Protocol_Process();
     /* static bool state = false; */
 
     if(TimeCore_ContinousExpiredEvent(LED_timer))

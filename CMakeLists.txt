@@ -243,6 +243,13 @@ else()
         Services/logger/core/logger_hal.c
         Services/logger/backends/uart/logger_uart.c
 
+        # ---------------------------------------------------------------------
+        # Board Communication Protocol
+        # ---------------------------------------------------------------------
+
+        Services/protocol/protocol.c
+        Services/protocol/protocol_parser.c
+
         Drivers/tm1648a/tm1648a.c
         Drivers/softserial/soft_serial.c
         Drivers/display/display.c
