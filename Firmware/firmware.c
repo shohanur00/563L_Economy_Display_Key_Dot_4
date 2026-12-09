@@ -33,6 +33,8 @@ void Firmware_Setup(void)
         COMM_UART_STOP_BITS
     );
 
+    UART_Driver_Rx_Interrupt_Enable(COMM_UART_INSTANCE);
+
     Protocol_Init();
     TimeCore_Init();
     LOG_Init();
@@ -53,10 +55,9 @@ void Firmware_Loop(void)
 {
     uint8_t rx_data;
 
-    while ((USART1->ISR & USART_ISR_RXNE_RXFNE) != 0U)
+    while (UART_Driver_ReadByte(COMM_UART_INSTANCE, &rx_data))
     {
-        rx_data = (uint8_t)(USART1->RDR & 0xFFU);
-        LOG_INFO(LOG_MODULE_SYSTEM, "USART1 POLL RX: %02X", rx_data);
+        LOG_INFO(LOG_MODULE_SYSTEM, "UART1 DRIVER RX: %02X", rx_data);
     }
 
     if (TimeCore_ContinousExpiredEvent(LED_timer))
