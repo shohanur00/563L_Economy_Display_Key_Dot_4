@@ -60,6 +60,7 @@ void Firmware_Setup(void)
 
     TimeCore_StartTimer(LED_timer);
     TimeCore_StartTimer(rfRate_timer);
+    LOG_INFO(LOG_MODULE_SYSTEM,"Firmware Running...");
 
 }
 
