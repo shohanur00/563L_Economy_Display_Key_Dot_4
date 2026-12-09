@@ -31,93 +31,45 @@ static soft_serial_t SoftSerial;
 #define SOFT_SERIAL_ERROR_READ_DATA     0x13U
 
 /* ============================================================
- * GPIO line mode helpers
+ * Direct GPIO register helpers
+ * Pin mapping is defined by the BSP.
  * ============================================================ */
 
-static void SoftSerial_Set_Pin_Output(uint32_t pin)
+static void SoftSerial_Set_Pin_Output(GPIO_TypeDef *port, uint32_t pin)
 {
-    GPIO_Mode_t mode = GPIO_MODE_OUTPUT;
-    GPIO_Ioctl(pin, GPIO_IOCTL_SET_MODE, &mode);
+    uint32_t shift = pin * 2U;
+
+    /* Preload LOW before switching the pin to output mode. */
+    port->BSRR = (1UL << (pin + 16U));
+    port->MODER = (port->MODER & ~(3UL << shift)) |
+                  (1UL << shift);
 }
 
-static void SoftSerial_Set_Pin_Input(uint32_t pin)
+static void SoftSerial_Set_Pin_Input(GPIO_TypeDef *port, uint32_t pin)
 {
-    GPIO_Mode_t mode = GPIO_MODE_INPUT;
-    GPIO_Ioctl(pin, GPIO_IOCTL_SET_MODE, &mode);
+    uint32_t shift = pin * 2U;
+
+    /* Input mode releases the open-drain bus line. */
+    port->MODER &= ~(3UL << shift);
 }
 
-/* ============================================================
- * Structure initialization
- * ============================================================ */
-
-static void SoftSerial_Struct_Init(void)
-{
-    SoftSerial.TotalSlaves = 0U;
-    SoftSerial.TargetAddress = 0x00U;
-    SoftSerial.LastAckSts = SOFT_SERIAL_NACKED;
-    SoftSerial.Error = SOFT_SERIAL_ERROR_NONE;
-}
-
-/* ============================================================
- * GPIO initialization
- * SOFT_SERIAL_CLK -> SCL
- * SOFT_SERIAL_DIO -> SDA
- * ============================================================ */
-
-void SoftSerial_GPIO_Init(void)
-{
-    /*
-     * Release both open-drain bus lines.
-     * External pull-up resistors are required on SCL and SDA.
-     */
-    SoftSerial_Set_Pin_Input(SOFT_SERIAL_CLK);
-    SoftSerial_Set_Pin_Input(SOFT_SERIAL_DIO);
-}
-
-/* ============================================================
- * GPIO control
- * ============================================================ */
-
-void SoftSerial_Set_SCL(uint8_t logic)
+static void SoftSerial_Write_Pin(GPIO_TypeDef *port,
+                                 uint32_t pin,
+                                 uint8_t logic)
 {
     if (logic == SOFT_SERIAL_LOGIC_LOW)
     {
-        GPIO_Write(SOFT_SERIAL_CLK, GPIO_LOW);
-        SoftSerial_Set_Pin_Output(SOFT_SERIAL_CLK);
+        SoftSerial_Set_Pin_Output(port, pin);
     }
     else
     {
-        /* Open-drain HIGH: release the bus line. */
-        SoftSerial_Set_Pin_Input(SOFT_SERIAL_CLK);
+        SoftSerial_Set_Pin_Input(port, pin);
     }
 }
 
-uint8_t SoftSerial_Get_SCL(void)
+static uint8_t SoftSerial_Read_Pin(GPIO_TypeDef *port, uint32_t pin)
 {
-    return (GPIO_Read(SOFT_SERIAL_CLK) != 0U)
-               ? SOFT_SERIAL_LOGIC_HIGH
-               : SOFT_SERIAL_LOGIC_LOW;
-}
-
-void SoftSerial_Set_SDA(uint8_t logic)
-{
-    if (logic == SOFT_SERIAL_LOGIC_LOW)
-    {
-        GPIO_Write(SOFT_SERIAL_DIO, GPIO_LOW);
-        SoftSerial_Set_Pin_Output(SOFT_SERIAL_DIO);
-    }
-    else
-    {
-        /* Open-drain HIGH: release the bus line. */
-        SoftSerial_Set_Pin_Input(SOFT_SERIAL_DIO);
-    }
-}
-
-uint8_t SoftSerial_Get_SDA(void)
-{
-    SoftSerial_Set_Pin_Input(SOFT_SERIAL_DIO);
-
-    return (GPIO_Read(SOFT_SERIAL_DIO) != 0U)
+    return ((port->IDR & (1UL << pin)) != 0U)
                ? SOFT_SERIAL_LOGIC_HIGH
                : SOFT_SERIAL_LOGIC_LOW;
 }
