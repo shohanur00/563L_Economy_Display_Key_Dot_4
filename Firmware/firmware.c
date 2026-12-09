@@ -35,15 +35,6 @@ void Firmware_Setup(void)
 
     UART_Driver_Rx_Interrupt_Enable(COMM_UART_INSTANCE);
 
-    {
-        static const uint8_t tx_test_message[] = "UART1 DRIVER TX TEST\r\n";
-        UART_Driver_Write(
-            COMM_UART_INSTANCE,
-            tx_test_message,
-            sizeof(tx_test_message) - 1U
-        );
-    }
-
     Protocol_Init();
     TimeCore_Init();
     LOG_Init();
@@ -55,9 +46,9 @@ void Firmware_Setup(void)
     LED_timer = TimeCore_CreateTimer(500);
     rfRate_timer = TimeCore_CreateTimer(20);
     TimeCore_SetDurationSecurely(LED_timer, 1000);
+    TimeCore_SetDurationSecurely(rfRate_timer, 1000);
     TimeCore_StartTimer(LED_timer);
     TimeCore_StartTimer(rfRate_timer);
-
 }
 
 void Firmware_Loop(void)
@@ -96,6 +87,12 @@ void Firmware_Loop(void)
 
     if (TimeCore_ContinousExpiredEvent(rfRate_timer))
     {
+        static const uint8_t tx_test_message[] = "UART1 DRIVER TX TEST\r\n";
+        UART_Driver_Write(
+            COMM_UART_INSTANCE,
+            tx_test_message,
+            sizeof(tx_test_message) - 1U
+        );
     }
 
     Display_Update();
