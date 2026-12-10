@@ -112,14 +112,15 @@ static void Protocol_LogFrame(
     while (index < frame_length)
     {
         uint16_t position = 0U;
+        uint16_t chunk_offset = index;
+        uint16_t chunk_end = (uint16_t)(index + 16U);
 
-        line[position++] = 'R';
-        line[position++] = 'X';
-        line[position++] = ':';
-        line[position++] = ' ';
+        if (chunk_end > frame_length)
+        {
+            chunk_end = frame_length;
+        }
 
-        while ((index < frame_length) &&
-               ((position + 3U) < sizeof(line)))
+        while (index < chunk_end)
         {
             line[position++] = hex[(frame[index] >> 4U) & 0x0FU];
             line[position++] = hex[frame[index] & 0x0FU];
@@ -128,7 +129,12 @@ static void Protocol_LogFrame(
         }
 
         line[position] = 0;
-        LOG_INFO(LOG_MODULE_SYSTEM, "%s", line);
+        LOG_INFO(
+            LOG_MODULE_SYSTEM,
+            "FRAME[%02u]: %s",
+            chunk_offset,
+            line
+        );
     }
 }
 
