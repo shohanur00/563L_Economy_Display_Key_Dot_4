@@ -63,7 +63,7 @@ bool Protocol_Parser_PushByte(
 
         protocol_frame[1] = data;
         protocol_frame_index = 2U;
-        protocol_expected_frame_length = (uint16_t)length_field + 3U;
+        protocol_expected_frame_length = (uint16_t)length_field;
 
         return false;
     }
