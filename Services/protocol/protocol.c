@@ -244,7 +244,18 @@ void Protocol_Process(void)
         {
             if (protocol_frame_handler != 0)
             {
-                protocol_frame_handler(frame, frame_length);
+                // protocol_frame_handler(frame, frame_length);
+                if (Protocol_ValidateCRC16(frame, frame_length))
+                {   
+                    LOG_INFO(LOG_MODULE_SYSTEM, "CRC16 Validated");
+                    if(Protocol_ValidateChecksum(frame, frame_length))
+                    {
+                        LOG_INFO(LOG_MODULE_SYSTEM, "Checksum Validated");
+                    }
+                }
+                else {
+                    LOG_INFO(LOG_MODULE_SYSTEM, "CRC16 Validation Failed");
+                }
             }
         }
     }
