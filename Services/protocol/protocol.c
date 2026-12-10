@@ -141,7 +141,7 @@ static void Protocol_LogFrame(
 
 void Protocol_Init(void)
 {
-    protocol_frame_handler = Protocol_LogFrame;
+    Protocol_SetFrameHandler(Protocol_LogFrame);
     Protocol_Parser_Init();
 }
 
