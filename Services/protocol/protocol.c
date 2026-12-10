@@ -15,6 +15,14 @@ static void Protocol_LogFrame(
     char line[96];
     uint16_t index = 0U;
 
+    LOG_INFO(
+        LOG_MODULE_SYSTEM,
+        "UART1 PACKET: length=%u, direction=%s",
+        frame_length,
+        (frame[0] == PROTOCOL_HEADER_SLAVE_TO_MASTER) ?
+            "SLAVE->MASTER" : "MASTER->SLAVE"
+    );
+
     while (index < frame_length)
     {
         uint16_t position = 0U;
@@ -52,9 +60,17 @@ void Protocol_SetFrameHandler(Protocol_FrameHandler_t handler)
 void Protocol_Process(void)
 {
     uint8_t data;
+    const uint8_t *frame;
+    uint16_t frame_length;
 
     while (UART_Driver_ReadByte(COMM_UART_INSTANCE, &data))
     {
-        LOG_INFO(LOG_MODULE_SYSTEM, "UART1 RX: %X", data);
+        if (Protocol_Parser_PushByte(data, &frame, &frame_length))
+        {
+            if (protocol_frame_handler != 0)
+            {
+                protocol_frame_handler(frame, frame_length);
+            }
+        }
     }
 }
