@@ -6,6 +6,72 @@
 
 static Protocol_FrameHandler_t protocol_frame_handler;
 
+static uint16_t Protocol_CalculateCRC16(
+    const uint8_t *data,
+    uint16_t length
+)
+{
+    static const uint16_t crc_table[16] =
+    {
+        0x0000U, 0xCC01U, 0xD801U, 0x1400U,
+        0xF001U, 0x3C00U, 0x2800U, 0xE401U,
+        0xA001U, 0x6C00U, 0x7800U, 0xB401U,
+        0x5001U, 0x9C01U, 0x8801U, 0x4400U
+    };
+
+    uint16_t crc = 0xFFFFU;
+    uint16_t index;
+    uint8_t value;
+
+    for (index = 0U; index < length; index++)
+    {
+        value = data[index];
+        crc = crc_table[(value ^ crc) & 0x0FU] ^ (crc >> 4U);
+        crc = crc_table[((value >> 4U) ^ crc) & 0x0FU] ^ (crc >> 4U);
+    }
+
+    return (uint16_t)(((crc & 0x00FFU) << 8U) | (crc >> 8U));
+}
+
+static bool Protocol_ValidateChecksum(
+    const uint8_t *frame,
+    uint16_t frame_length
+)
+{
+    uint16_t index;
+    uint16_t sum = 0U;
+
+    for (index = 0U; index < frame_length; index++)
+    {
+        if (index != 2U)
+        {
+            sum = (uint16_t)(sum + frame[index]);
+        }
+    }
+
+    return ((uint8_t)sum == 0U);
+}
+
+static bool Protocol_ValidateCRC16(
+    const uint8_t *frame,
+    uint16_t frame_length
+)
+{
+    uint16_t calculated_crc;
+    uint16_t received_crc;
+
+    if (frame_length < 5U)
+    {
+        return false;
+    }
+
+    calculated_crc = Protocol_CalculateCRC16(frame, frame_length - 2U);
+    received_crc = (uint16_t)(((uint16_t)frame[frame_length - 2U] << 8U) |
+                              frame[frame_length - 1U]);
+
+    return (calculated_crc == received_crc);
+}
+
 static void Protocol_LogFrame(
     const uint8_t *frame,
     uint16_t frame_length
@@ -14,13 +80,17 @@ static void Protocol_LogFrame(
     static const char hex[] = "0123456789ABCDEF";
     char line[96];
     uint16_t index = 0U;
+    bool checksum_valid = Protocol_ValidateChecksum(frame, frame_length);
+    bool crc_valid = Protocol_ValidateCRC16(frame, frame_length);
 
     LOG_INFO(
         LOG_MODULE_SYSTEM,
-        "UART1 PACKET: length=%u, direction=%s",
+        "UART1 PACKET: length=%u, direction=%s, checksum=%s, crc=%s",
         frame_length,
         (frame[0] == PROTOCOL_HEADER_SLAVE_TO_MASTER) ?
-            "SLAVE->MASTER" : "MASTER->SLAVE"
+            "SLAVE->MASTER" : "MASTER->SLAVE",
+        checksum_valid ? "OK" : "FAIL",
+        crc_valid ? "OK" : "FAIL"
     );
 
     while (index < frame_length)
