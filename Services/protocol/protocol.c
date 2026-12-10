@@ -4,7 +4,11 @@
 #include "board.h"
 #include "logger/frontend/logger.h"
 
+#define PROTOCOL_TX_MAX_FRAME_SIZE    255U
+#define PROTOCOL_TX_MIN_FRAME_SIZE    6U
+
 static Protocol_FrameHandler_t protocol_frame_handler;
+static uint8_t protocol_tx_frame[PROTOCOL_TX_MAX_FRAME_SIZE];
 
 static uint16_t Protocol_CalculateCRC16(
     const uint8_t *data,
@@ -25,7 +29,6 @@ static uint16_t Protocol_CalculateCRC16(
 
     for (index = 0U; index < length; index++)
     {
-        /* Supplier protocol calculates CRC with checksum byte [2] cleared. */
         value = (index == 2U) ? 0U : data[index];
         crc = crc_table[(value ^ crc) & 0x0FU] ^ (crc >> 4U);
         crc = crc_table[((value >> 4U) ^ crc) & 0x0FU] ^ (crc >> 4U);
@@ -34,39 +37,38 @@ static uint16_t Protocol_CalculateCRC16(
     return (uint16_t)(((crc & 0x00FFU) << 8U) | (crc >> 8U));
 }
 
-static bool Protocol_ValidateChecksum(
+static uint8_t Protocol_CalculateChecksum(
     const uint8_t *frame,
     uint16_t frame_length
 )
 {
     uint16_t index;
-    uint16_t sum = 0U;
-    uint8_t calculated_checksum;
-    uint8_t received_checksum;
+    uint8_t sum = 0U;
 
-    if ((frame_length < 3U) ||
-        (frame_length > PROTOCOL_MAX_FRAME_SIZE))
-    {
-        return false;
-    }
-
-    received_checksum = frame[2];
-
-    /*
-     * Checksum byte (index 2) is treated as zero.
-     * Calculate over the complete frame, including CRC_H and CRC_L.
-     */
     for (index = 0U; index < frame_length; index++)
     {
         if (index != 2U)
         {
-            sum = (uint16_t)(sum + frame[index]);
+            sum = (uint8_t)(sum + frame[index]);
         }
     }
 
-    calculated_checksum = (uint8_t)(0x100U - (uint8_t)sum);
+    return (uint8_t)(0x100U - sum);
+}
 
-    return (received_checksum == calculated_checksum);
+static bool Protocol_ValidateChecksum(
+    const uint8_t *frame,
+    uint16_t frame_length
+)
+{
+    if ((frame == 0) ||
+        (frame_length < PROTOCOL_TX_MIN_FRAME_SIZE) ||
+        (frame_length > PROTOCOL_TX_MAX_FRAME_SIZE))
+    {
+        return false;
+    }
+
+    return (frame[2] == Protocol_CalculateChecksum(frame, frame_length));
 }
 
 static bool Protocol_ValidateCRC16(
@@ -77,7 +79,7 @@ static bool Protocol_ValidateCRC16(
     uint16_t calculated_crc;
     uint16_t received_crc;
 
-    if (frame_length < 5U)
+    if ((frame == 0) || (frame_length < PROTOCOL_TX_MIN_FRAME_SIZE))
     {
         return false;
     }
@@ -148,6 +150,86 @@ void Protocol_Init(void)
 void Protocol_SetFrameHandler(Protocol_FrameHandler_t handler)
 {
     protocol_frame_handler = handler;
+}
+
+bool Protocol_BuildPacket(
+    uint8_t         command,
+    const uint8_t  *payload,
+    uint8_t         payload_length,
+    uint8_t        *frame,
+    uint16_t        frame_capacity,
+    uint16_t       *frame_length
+)
+{
+    uint16_t total_length;
+    uint16_t crc;
+
+    if ((frame == 0) || (frame_length == 0))
+    {
+        return false;
+    }
+
+    *frame_length = 0U;
+
+    if ((payload_length > 0U) && (payload == 0))
+    {
+        return false;
+    }
+
+    total_length = (uint16_t)payload_length + PROTOCOL_TX_MIN_FRAME_SIZE;
+
+    if ((total_length > PROTOCOL_TX_MAX_FRAME_SIZE) ||
+        (frame_capacity < total_length))
+    {
+        return false;
+    }
+
+    frame[0] = PROTOCOL_HEADER_MASTER_TO_SLAVE;
+    frame[1] = (uint8_t)total_length;
+    frame[2] = 0U;
+    frame[3] = command;
+
+    for (uint16_t index = 0U; index < payload_length; index++)
+    {
+        frame[4U + index] = payload[index];
+    }
+
+    crc = Protocol_CalculateCRC16(frame, total_length - 2U);
+    frame[total_length - 2U] = (uint8_t)(crc >> 8U);
+    frame[total_length - 1U] = (uint8_t)crc;
+
+    frame[2] = Protocol_CalculateChecksum(frame, total_length);
+    *frame_length = total_length;
+
+    return true;
+}
+
+bool Protocol_SendPacket(
+    uint8_t        command,
+    const uint8_t *payload,
+    uint8_t        payload_length
+)
+{
+    uint16_t frame_length;
+
+    if (!Protocol_BuildPacket(
+            command,
+            payload,
+            payload_length,
+            protocol_tx_frame,
+            sizeof(protocol_tx_frame),
+            &frame_length))
+    {
+        return false;
+    }
+
+    UART_Driver_Write(
+        COMM_UART_INSTANCE,
+        protocol_tx_frame,
+        frame_length
+    );
+
+    return true;
 }
 
 void Protocol_Process(void)
