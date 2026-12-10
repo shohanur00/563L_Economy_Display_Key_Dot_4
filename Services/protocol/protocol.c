@@ -15,7 +15,7 @@ static uint16_t Protocol_CalculateCRC16(
     {
         0x0000U, 0xCC01U, 0xD801U, 0x1400U,
         0xF001U, 0x3C00U, 0x2800U, 0xE401U,
-        0xA001U, 0x6C00U, 0x7800U, 0xB401U,
+        0xA001U, 0x6C01U, 0x7801U, 0xB401U,
         0x5001U, 0x9C01U, 0x8801U, 0x4400U
     };
 
@@ -38,7 +38,6 @@ static bool Protocol_ValidateChecksum(
     uint16_t frame_length
 )
 {
-    uint8_t checksum_frame[PROTOCOL_MAX_FRAME_SIZE];
     uint16_t index;
     uint16_t sum = 0U;
     uint8_t calculated_checksum;
@@ -52,19 +51,19 @@ static bool Protocol_ValidateChecksum(
 
     received_checksum = frame[2];
 
+    /*
+     * Checksum byte (index 2) is treated as zero.
+     * Calculate over the complete frame, including CRC_H and CRC_L.
+     */
     for (index = 0U; index < frame_length; index++)
     {
-        checksum_frame[index] = frame[index];
+        if (index != 2U)
+        {
+            sum = (uint16_t)(sum + frame[index]);
+        }
     }
 
-    checksum_frame[2] = 0U;
-
-    for (index = 0U; index < frame_length; index++)
-    {
-        sum = (uint16_t)(sum + checksum_frame[index]);
-    }
-
-    calculated_checksum = (uint8_t)(0U - (uint8_t)sum);
+    calculated_checksum = (uint8_t)(0x100U - (uint8_t)sum);
 
     return (received_checksum == calculated_checksum);
 }
