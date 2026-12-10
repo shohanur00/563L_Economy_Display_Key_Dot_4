@@ -131,7 +131,7 @@ static void Protocol_LogFrame(
         line[position] = 0;
         LOG_INFO(
             LOG_MODULE_SYSTEM,
-            "FRAME[%02u]: %s",
+            "FRAME[%u]: %s",
             chunk_offset,
             line
         );
