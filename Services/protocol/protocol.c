@@ -16,7 +16,7 @@ static uint16_t Protocol_CalculateCRC16(
         0x0000U, 0xCC01U, 0xD801U, 0x1400U,
         0xF001U, 0x3C00U, 0x2800U, 0xE401U,
         0xA001U, 0x6C00U, 0x7800U, 0xB401U,
-        0x5001U, 0x9C01U, 0x8800U, 0x4400U
+        0x5000U, 0x9C01U, 0x8801U, 0x4400U
     };
 
     uint16_t crc = 0xFFFFU;
@@ -25,7 +25,8 @@ static uint16_t Protocol_CalculateCRC16(
 
     for (index = 0U; index < length; index++)
     {
-        value = data[index];
+        /* Supplier protocol calculates CRC with checksum byte [2] cleared. */
+        value = (index == 2U) ? 0U : data[index];
         crc = crc_table[(value ^ crc) & 0x0FU] ^ (crc >> 4U);
         crc = crc_table[((value >> 4U) ^ crc) & 0x0FU] ^ (crc >> 4U);
     }
