@@ -49,7 +49,7 @@ static bool Protocol_ValidateChecksum(
         }
     }
 
-    return ((uint8_t)sum == 0U);
+    return (frame[2] == (uint8_t)(0U - (uint8_t)sum));
 }
 
 static bool Protocol_ValidateCRC16(
