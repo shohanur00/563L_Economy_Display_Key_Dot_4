@@ -1,6 +1,7 @@
 #ifndef PROTOCOL_H
 #define PROTOCOL_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #ifdef __cplusplus
@@ -15,6 +16,21 @@ typedef void (*Protocol_FrameHandler_t)(
 void Protocol_Init(void);
 void Protocol_SetFrameHandler(Protocol_FrameHandler_t handler);
 void Protocol_Process(void);
+
+bool Protocol_BuildPacket(
+    uint8_t         command,
+    const uint8_t  *payload,
+    uint8_t         payload_length,
+    uint8_t        *frame,
+    uint16_t        frame_capacity,
+    uint16_t       *frame_length
+);
+
+bool Protocol_SendPacket(
+    uint8_t        command,
+    const uint8_t *payload,
+    uint8_t        payload_length
+);
 
 #ifdef __cplusplus
 }
