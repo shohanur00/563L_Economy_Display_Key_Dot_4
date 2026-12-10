@@ -38,18 +38,35 @@ static bool Protocol_ValidateChecksum(
     uint16_t frame_length
 )
 {
+    uint8_t checksum_frame[PROTOCOL_MAX_FRAME_SIZE];
     uint16_t index;
     uint16_t sum = 0U;
+    uint8_t calculated_checksum;
+    uint8_t received_checksum;
+
+    if ((frame_length < 3U) ||
+        (frame_length > PROTOCOL_MAX_FRAME_SIZE))
+    {
+        return false;
+    }
+
+    received_checksum = frame[2];
 
     for (index = 0U; index < frame_length; index++)
     {
-        if (index != 2U)
-        {
-            sum = (uint16_t)(sum + frame[index]);
-        }
+        checksum_frame[index] = frame[index];
     }
 
-    return (frame[2] == (uint8_t)(0U - (uint8_t)sum));
+    checksum_frame[2] = 0U;
+
+    for (index = 0U; index < frame_length; index++)
+    {
+        sum = (uint16_t)(sum + checksum_frame[index]);
+    }
+
+    calculated_checksum = (uint8_t)(0U - (uint8_t)sum);
+
+    return (received_checksum == calculated_checksum);
 }
 
 static bool Protocol_ValidateCRC16(
