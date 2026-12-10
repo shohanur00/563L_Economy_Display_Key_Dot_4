@@ -55,6 +55,6 @@ void Protocol_Process(void)
 
     while (UART_Driver_ReadByte(COMM_UART_INSTANCE, &data))
     {
-        LOG_INFO(LOG_MODULE_SYSTEM, "UART1 RX: %02X", data);
+        LOG_INFO(LOG_MODULE_SYSTEM, "UART1 RX: %X", data);
     }
 }

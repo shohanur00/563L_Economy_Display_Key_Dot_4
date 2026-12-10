@@ -54,11 +54,7 @@ void Firmware_Setup(void)
 void Firmware_Loop(void)
 {
     uint8_t rx_data;
-
-    while (UART_Driver_ReadByte(COMM_UART_INSTANCE, &rx_data))
-    {
-        LOG_INFO(LOG_MODULE_SYSTEM, "UART1 DRIVER RX: %02X", rx_data);
-    }
+    Protocol_Process();
 
     if (TimeCore_ContinousExpiredEvent(LED_timer))
     {
