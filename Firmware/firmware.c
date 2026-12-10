@@ -53,7 +53,6 @@ void Firmware_Setup(void)
 
 void Firmware_Loop(void)
 {
-    uint8_t rx_data;
     Protocol_Process();
 
     if (TimeCore_ContinousExpiredEvent(LED_timer))
