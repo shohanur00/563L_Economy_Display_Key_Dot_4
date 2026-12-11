@@ -255,7 +255,7 @@ void Protocol_Process(void)
                 }
                 else {
                     LOG_INFO(LOG_MODULE_SYSTEM, "CRC16 Validation Failed");
-                }
+                } 
             }
         }
     }
