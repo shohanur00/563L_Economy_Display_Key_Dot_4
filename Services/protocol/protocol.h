@@ -28,6 +28,9 @@ bool Protocol_BuildPacket(
     uint16_t       *frame_length
 );
 
+/* Returns the most recently built TX frame; pointer remains valid until next send. */
+bool Protocol_GetLastTxFrame(const uint8_t **frame, uint16_t *frame_length);
+
 bool Protocol_SendSetIO(const Protocol_SetIO_t *set_io);
 
 bool Protocol_SendPacket(
