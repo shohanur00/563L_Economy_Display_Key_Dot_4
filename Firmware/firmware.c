@@ -87,11 +87,13 @@ void Firmware_Loop(void)
         // LOG_INFO(LOG_MODULE_SYSTEM, "Firmware Running...");
 
         // ProtocolControl_SetBuzzer(PROTOCOL_BUZZER_ID_ONCE);
-        ProtocolControl_SetLoad3DoorH(true);
-        ProtocolControl_SetLoad1LedCal2(true);
-        ProtocolControl_SetEvf2Duty(50);
-        ProtocolControl_SetEvf1Duty(50);
+        // ProtocolControl_SetLoad3DoorH(true);
+        // ProtocolControl_SetLoad1LedCal2(true);
+        // ProtocolControl_SetEvf2Duty(50);
+        ProtocolControl_SetLoad3EvH1(false);
+        ProtocolControl_SetEvf1Duty(50);        
         ProtocolControl_SetCofDuty(50);
+        ProtocolControl_SetLoad1LedCal1(true);
         
     }
 
