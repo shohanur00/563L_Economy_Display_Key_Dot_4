@@ -236,7 +236,18 @@ static bool Protocol_IsValidDamperMode(Protocol_DamperMode_t damper)
 
 static bool Protocol_IsValidBuzzerID(Protocol_BuzzerID_t beep_id)
 {
-    return (beep_id <= PROTOCOL_BUZZER_ID_POWER_ON);
+    switch (beep_id)
+    {
+        case PROTOCOL_BUZZER_ID_NONE:
+        case PROTOCOL_BUZZER_ID_ONCE:
+        case PROTOCOL_BUZZER_ID_TWICE:
+        case PROTOCOL_BUZZER_ID_THRICE:
+        case PROTOCOL_BUZZER_ID_POWER_ON:
+            return true;
+
+        default:
+            return false;
+    }
 }
 
 bool Protocol_SendSetIO(const Protocol_SetIO_t *set_io)
