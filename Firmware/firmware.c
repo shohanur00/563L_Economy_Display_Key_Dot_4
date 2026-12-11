@@ -48,11 +48,11 @@ void Firmware_Setup(void)
     TimeCore_StartTimer(LED_timer);
 
     {
-        const Protocol_SetIO_t initial_set_io =
+        Protocol_SetIO_t initial_set_io =
         {
-            .inverter_pwm_rps = 75U,
-            .evf2_duty = 50U,
-            .evf1_duty = 50U,
+            .inverter_pwm_rps = 25U,
+            .evf2_duty = 0U,
+            .evf1_duty = 0U,
             .reserved = 0U,
             .cof_duty = 0U,
             .valve = PROTOCOL_VALVE_OFF,
@@ -60,7 +60,7 @@ void Firmware_Setup(void)
             .load1 = 0U,
             .load2 = 0U,
             .load3 = 0U,
-            .beep_id = PROTOCOL_BUZZER_ID_POWER_ON,
+            .beep_id = PROTOCOL_BUZZER_ID_NONE,
             .status_flags = 0U
         };
 
@@ -75,6 +75,7 @@ void Firmware_Setup(void)
             LOG_INFO(LOG_MODULE_SYSTEM, "SetIO TX test rejected");
         }
     }
+    ProtocolControl_SetDamper(PROTOCOL_DAMPER_RESET);
 }
 
 void Firmware_Loop(void)
@@ -84,6 +85,14 @@ void Firmware_Loop(void)
     if (TimeCore_ContinousExpiredEvent(LED_timer))
     {
         // LOG_INFO(LOG_MODULE_SYSTEM, "Firmware Running...");
+
+        // ProtocolControl_SetBuzzer(PROTOCOL_BUZZER_ID_ONCE);
+        ProtocolControl_SetLoad3DoorH(true);
+        ProtocolControl_SetLoad1LedCal2(true);
+        ProtocolControl_SetEvf2Duty(50);
+        ProtocolControl_SetEvf1Duty(50);
+        ProtocolControl_SetCofDuty(50);
+        
     }
 
     if (CapTouch_Short_Pressed_Single_Channel(2))
