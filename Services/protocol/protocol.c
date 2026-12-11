@@ -311,6 +311,8 @@ bool Protocol_SendPacket(
         return false;
     }
 
+    Protocol_LogFrame(protocol_tx_frame, frame_length);
+
     UART_Driver_Write(
         COMM_UART_INSTANCE,
         protocol_tx_frame,
