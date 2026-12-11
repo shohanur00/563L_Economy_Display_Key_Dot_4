@@ -57,7 +57,7 @@ void Firmware_Setup(void)
             .cof_duty = 0U,
             .valve = PROTOCOL_VALVE_OFF,
             .damper = PROTOCOL_DAMPER_OFF,
-            .load1 = 0U,
+            .load1 = U,
             .load2 = 0U,
             .load3 = 0U,
             .beep_id = PROTOCOL_BUZZER_ID_NONE,
@@ -75,7 +75,32 @@ void Firmware_Setup(void)
             LOG_INFO(LOG_MODULE_SYSTEM, "SetIO TX test rejected");
         }
     }
-    ProtocolControl_SetDamper(PROTOCOL_DAMPER_RESET);
+    // ProtocolControl_SetDamper(PROTOCOL_DAMPER_RESET);
+
+    // if (ProtocolControl_SetLoad1LedCal1(true))
+    //     {
+    //         const uint8_t *tx_frame;
+    //         uint16_t tx_length;
+
+    //         LOG_INFO(LOG_MODULE_SYSTEM, "Load1 LED CAL1: SUCCESS");
+
+    //         if (Protocol_GetLastTxFrame(&tx_frame, &tx_length))
+    //         {
+    //             LOG_INFO(LOG_MODULE_SYSTEM, "TX Length: %u", tx_length);
+    //             LOG_INFO(LOG_MODULE_SYSTEM, "TX Load1 Byte [11]: %X", tx_frame[11]);
+    //             LOG_INFO(LOG_MODULE_SYSTEM, "CAL1 Bit: %s",
+    //                      ((tx_frame[11] & PROTOCOL_LOAD1_LED_CAL1) != 0U) ?
+    //                      "SET" : "NOT SET");
+    //         }
+    //         else
+    //         {
+    //             LOG_INFO(LOG_MODULE_SYSTEM, "TX frame unavailable");
+    //         }
+    //     }
+    //     else
+    //     {
+    //         LOG_INFO(LOG_MODULE_SYSTEM, "Load1 LED CAL1: FAILED");
+    //     }
 }
 
 void Firmware_Loop(void)
@@ -95,30 +120,7 @@ void Firmware_Loop(void)
         ProtocolControl_SetCofDuty(50);
         // ProtocolControl_SetLoad3EvH1(true);
         // ProtocolControl_SetLoad1LedCal1(true);
-        if (ProtocolControl_SetLoad1LedCal1(true))
-        {
-            const uint8_t *tx_frame;
-            uint16_t tx_length;
-
-            LOG_INFO(LOG_MODULE_SYSTEM, "Load1 LED CAL1: SUCCESS");
-
-            if (Protocol_GetLastTxFrame(&tx_frame, &tx_length))
-            {
-                LOG_INFO(LOG_MODULE_SYSTEM, "TX Length: %u", tx_length);
-                LOG_INFO(LOG_MODULE_SYSTEM, "TX Load1 Byte [11]: %X", tx_frame[11]);
-                LOG_INFO(LOG_MODULE_SYSTEM, "CAL1 Bit: %s",
-                         ((tx_frame[11] & PROTOCOL_LOAD1_LED_CAL1) != 0U) ?
-                         "SET" : "NOT SET");
-            }
-            else
-            {
-                LOG_INFO(LOG_MODULE_SYSTEM, "TX frame unavailable");
-            }
-        }
-        else
-        {
-            LOG_INFO(LOG_MODULE_SYSTEM, "Load1 LED CAL1: FAILED");
-        }
+        
         
     }
 
