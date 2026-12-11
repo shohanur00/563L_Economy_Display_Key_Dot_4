@@ -14,7 +14,6 @@
 #include "protocol/protocol.h"
 
 static uint8_t LED_timer;
-static uint8_t rfRate_timer;
 
 static uint16_t RightNumber = 95;
 static uint16_t LeftNumber = 95;
@@ -44,11 +43,35 @@ void Firmware_Setup(void)
     Display_WriteNumbers(95, 95);
 
     LED_timer = TimeCore_CreateTimer(500);
-    rfRate_timer = TimeCore_CreateTimer(20);
     TimeCore_SetDurationSecurely(LED_timer, 1000);
-    TimeCore_SetDurationSecurely(rfRate_timer, 1000);
     TimeCore_StartTimer(LED_timer);
-    TimeCore_StartTimer(rfRate_timer);
+
+    {
+        const Protocol_SetIO_t test_set_io =
+        {
+            .inverter_pwm_rps = 25U,
+            .evf2_duty = 0U,
+            .evf1_duty = 0U,
+            .reserved = 0U,
+            .cof_duty = 0U,
+            .valve = PROTOCOL_VALVE_OFF,
+            .damper = PROTOCOL_DAMPER_OFF,
+            .load1 = 0U,
+            .load2 = 0U,
+            .load3 = 0U,
+            .beep_id = PROTOCOL_BUZZER_ID_NONE,
+            .status_flags = 0U
+        };
+
+        if (Protocol_SendSetIO(&test_set_io))
+        {
+            LOG_INFO(LOG_MODULE_SYSTEM, "SetIO TX test sent");
+        }
+        else
+        {
+            LOG_INFO(LOG_MODULE_SYSTEM, "SetIO TX test rejected");
+        }
+    }
 }
 
 void Firmware_Loop(void)
@@ -80,15 +103,6 @@ void Firmware_Loop(void)
         Display_WriteLeftNumber(LeftNumber);
     }
 
-    if (TimeCore_ContinousExpiredEvent(rfRate_timer))
-    {
-        static const uint8_t tx_test_message[] = "UART1 DRIVER TX TEST\r\n";
-        UART_Driver_Write(
-            COMM_UART_INSTANCE,
-            tx_test_message,
-            sizeof(tx_test_message) - 1U
-        );
-    }
 
     Display_Update();
     TimeCore_MainLoop();
