@@ -204,6 +204,83 @@ bool Protocol_BuildPacket(
     return true;
 }
 
+
+static bool Protocol_IsValidValveMode(Protocol_ValveMode_t valve)
+{
+    switch (valve)
+    {
+        case PROTOCOL_VALVE_OFF:
+        case PROTOCOL_VALVE_OO_MODE:
+        case PROTOCOL_VALVE_OL_MODE:
+        case PROTOCOL_VALVE_OC_MODE:
+        case PROTOCOL_VALVE_LC_MODE:
+        case PROTOCOL_VALVE_CC_MODE:
+        case PROTOCOL_VALVE_CO_MODE:
+        case PROTOCOL_VALVE_RESET:
+            return true;
+
+        default:
+            return false;
+    }
+}
+
+static bool Protocol_IsValidDamperMode(Protocol_DamperMode_t damper)
+{
+    return ((damper == PROTOCOL_DAMPER_OFF) ||
+            (damper == PROTOCOL_DAMPER_DUAL_AB_CLOSE) ||
+            (damper == PROTOCOL_DAMPER_DUAL_A_OPEN) ||
+            (damper == PROTOCOL_DAMPER_DUAL_B_OPEN) ||
+            (damper == PROTOCOL_DAMPER_DUAL_AB_OPEN) ||
+            (damper == PROTOCOL_DAMPER_RESET));
+}
+
+static bool Protocol_IsValidBuzzerID(Protocol_BuzzerID_t beep_id)
+{
+    return (beep_id <= PROTOCOL_BUZZER_ID_POWER_ON);
+}
+
+bool Protocol_SendSetIO(const Protocol_SetIO_t *set_io)
+{
+    uint8_t payload[12];
+
+    if (set_io == 0)
+    {
+        return false;
+    }
+
+    if ((set_io->inverter_pwm_rps < 25U) ||
+        (set_io->inverter_pwm_rps > 75U) ||
+        (set_io->evf2_duty > 100U) ||
+        (set_io->evf1_duty > 100U) ||
+        (set_io->cof_duty > 100U) ||
+        (set_io->reserved != 0U) ||
+        !Protocol_IsValidValveMode(set_io->valve) ||
+        !Protocol_IsValidDamperMode(set_io->damper) ||
+        !Protocol_IsValidBuzzerID(set_io->beep_id))
+    {
+        return false;
+    }
+
+    payload[0]  = set_io->inverter_pwm_rps;
+    payload[1]  = set_io->evf2_duty;
+    payload[2]  = set_io->evf1_duty;
+    payload[3]  = 0U;
+    payload[4]  = set_io->cof_duty;
+    payload[5]  = (uint8_t)set_io->valve;
+    payload[6]  = (uint8_t)set_io->damper;
+    payload[7]  = set_io->load1;
+    payload[8]  = set_io->load2;
+    payload[9]  = set_io->load3;
+    payload[10] = (uint8_t)set_io->beep_id;
+    payload[11] = set_io->status_flags;
+
+    return Protocol_SendPacket(
+        PROTOCOL_CMD_SET_IO,
+        payload,
+        (uint8_t)sizeof(payload)
+    );
+}
+
 bool Protocol_SendPacket(
     uint8_t        command,
     const uint8_t *payload,
