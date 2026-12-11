@@ -4,6 +4,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "protocol_types.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -25,6 +27,8 @@ bool Protocol_BuildPacket(
     uint16_t        frame_capacity,
     uint16_t       *frame_length
 );
+
+bool Protocol_SendSetIO(const Protocol_SetIO_t *set_io);
 
 bool Protocol_SendPacket(
     uint8_t        command,
