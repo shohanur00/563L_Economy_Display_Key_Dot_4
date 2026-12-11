@@ -2,7 +2,6 @@
 #include "protocol_parser.h"
 #include "uart/uart_driver.h"
 #include "board.h"
-#include "logger/frontend/logger.h"
 
 #define PROTOCOL_TX_MAX_FRAME_SIZE    255U
 #define PROTOCOL_TX_MIN_FRAME_SIZE    6U
@@ -91,59 +90,10 @@ static bool Protocol_ValidateCRC16(
     return (calculated_crc == received_crc);
 }
 
-static void Protocol_LogFrame(
-    const uint8_t *frame,
-    uint16_t frame_length
-)
-{
-    static const char hex[] = "0123456789ABCDEF";
-    char line[96];
-    uint16_t index = 0U;
-    bool checksum_valid = Protocol_ValidateChecksum(frame, frame_length);
-    bool crc_valid = Protocol_ValidateCRC16(frame, frame_length);
-
-    LOG_INFO(
-        LOG_MODULE_SYSTEM,
-        "UART1 PACKET: length=%u, direction=%s, checksum=%s, crc=%s",
-        frame_length,
-        (frame[0] == PROTOCOL_HEADER_SLAVE_TO_MASTER) ?
-            "SLAVE->MASTER" : "MASTER->SLAVE",
-        checksum_valid ? "OK" : "FAIL",
-        crc_valid ? "OK" : "FAIL"
-    );
-
-    while (index < frame_length)
-    {
-        uint16_t position = 0U;
-        uint16_t chunk_offset = index;
-        uint16_t chunk_end = (uint16_t)(index + 16U);
-
-        if (chunk_end > frame_length)
-        {
-            chunk_end = frame_length;
-        }
-
-        while (index < chunk_end)
-        {
-            line[position++] = hex[(frame[index] >> 4U) & 0x0FU];
-            line[position++] = hex[frame[index] & 0x0FU];
-            line[position++] = ' ';
-            index++;
-        }
-
-        line[position] = 0;
-        LOG_INFO(
-            LOG_MODULE_SYSTEM,
-            "FRAME[%u]: %s",
-            chunk_offset,
-            line
-        );
-    }
-}
 
 void Protocol_Init(void)
 {
-    Protocol_SetFrameHandler(Protocol_LogFrame);
+    protocol_frame_handler = 0;
     Protocol_Parser_Init();
 }
 
@@ -311,8 +261,6 @@ bool Protocol_SendPacket(
         return false;
     }
 
-    Protocol_LogFrame(protocol_tx_frame, frame_length);
-
     UART_Driver_Write(
         COMM_UART_INSTANCE,
         protocol_tx_frame,
@@ -334,18 +282,7 @@ void Protocol_Process(void)
         {
             if (protocol_frame_handler != 0)
             {
-                // protocol_frame_handler(frame, frame_length);
-                if (Protocol_ValidateCRC16(frame, frame_length))
-                {   
-                    LOG_INFO(LOG_MODULE_SYSTEM, "CRC16 Validated");
-                    if(Protocol_ValidateChecksum(frame, frame_length))
-                    {
-                        LOG_INFO(LOG_MODULE_SYSTEM, "Checksum Validated");
-                    }
-                }
-                else {
-                    LOG_INFO(LOG_MODULE_SYSTEM, "CRC16 Validation Failed");
-                } 
+                protocol_frame_handler(frame, frame_length);
             }
         }
     }
