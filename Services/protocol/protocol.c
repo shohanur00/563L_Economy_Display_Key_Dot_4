@@ -8,6 +8,8 @@
 
 static Protocol_FrameHandler_t protocol_frame_handler;
 static uint8_t protocol_tx_frame[PROTOCOL_TX_MAX_FRAME_SIZE];
+static uint16_t protocol_tx_frame_length;
+static bool protocol_tx_frame_valid;
 
 static uint16_t Protocol_CalculateCRC16(
     const uint8_t *data,
@@ -242,13 +244,26 @@ bool Protocol_SendSetIO(const Protocol_SetIO_t *set_io)
     );
 }
 
+bool Protocol_GetLastTxFrame(const uint8_t **frame, uint16_t *frame_length)
+{
+    if ((frame == 0) || (frame_length == 0) || !protocol_tx_frame_valid)
+    {
+        return false;
+    }
+
+    *frame = protocol_tx_frame;
+    *frame_length = protocol_tx_frame_length;
+    return true;
+}
+
 bool Protocol_SendPacket(
     uint8_t        command,
     const uint8_t *payload,
     uint8_t        payload_length
 )
 {
-    uint16_t frame_length;
+    protocol_tx_frame_valid = false;
+    protocol_tx_frame_length = 0U;
 
     if (!Protocol_BuildPacket(
             command,
@@ -260,6 +275,9 @@ bool Protocol_SendPacket(
     {
         return false;
     }
+
+    protocol_tx_frame_length = frame_length;
+    protocol_tx_frame_valid = true;
 
     UART_Driver_Write(
         COMM_UART_INSTANCE,
