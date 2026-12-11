@@ -93,7 +93,16 @@ void Firmware_Loop(void)
         ProtocolControl_SetLoad3EvH1(false);
         ProtocolControl_SetEvf1Duty(50);        
         ProtocolControl_SetCofDuty(50);
-        ProtocolControl_SetLoad1LedCal1(true);
+        // ProtocolControl_SetLoad3EvH1(true);
+        // ProtocolControl_SetLoad1LedCal1(true);
+        if (ProtocolControl_SetLoad1LedCal1(true))
+        {
+            LOG_INFO(LOG_MODULE_SYSTEM, "Load1 LED CAL1: SUCCESS");
+        }
+        else
+        {
+            LOG_INFO(LOG_MODULE_SYSTEM, "Load1 LED CAL1: FAILED");
+        }
         
     }
 
