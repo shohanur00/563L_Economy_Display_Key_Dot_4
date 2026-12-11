@@ -49,9 +49,9 @@ void Firmware_Setup(void)
     {
         const Protocol_SetIO_t test_set_io =
         {
-            .inverter_pwm_rps = 25U,
-            .evf2_duty = 0U,
-            .evf1_duty = 0U,
+            .inverter_pwm_rps = 75U,
+            .evf2_duty = 50U,
+            .evf1_duty = 50U,
             .reserved = 0U,
             .cof_duty = 0U,
             .valve = PROTOCOL_VALVE_OFF,
@@ -59,7 +59,7 @@ void Firmware_Setup(void)
             .load1 = 0U,
             .load2 = 0U,
             .load3 = 0U,
-            .beep_id = PROTOCOL_BUZZER_ID_NONE,
+            .beep_id = PROTOCOL_BUZZER_ID_POWER_ON,
             .status_flags = 0U
         };
 
