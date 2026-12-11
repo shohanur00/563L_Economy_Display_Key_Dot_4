@@ -97,7 +97,23 @@ void Firmware_Loop(void)
         // ProtocolControl_SetLoad1LedCal1(true);
         if (ProtocolControl_SetLoad1LedCal1(true))
         {
+            const uint8_t *tx_frame;
+            uint16_t tx_length;
+
             LOG_INFO(LOG_MODULE_SYSTEM, "Load1 LED CAL1: SUCCESS");
+
+            if (Protocol_GetLastTxFrame(&tx_frame, &tx_length))
+            {
+                LOG_INFO(LOG_MODULE_SYSTEM, "TX Length: %u", tx_length);
+                LOG_INFO(LOG_MODULE_SYSTEM, "TX Load1 Byte [11]: %X", tx_frame[11]);
+                LOG_INFO(LOG_MODULE_SYSTEM, "CAL1 Bit: %s",
+                         ((tx_frame[11] & PROTOCOL_LOAD1_LED_CAL1) != 0U) ?
+                         "SET" : "NOT SET");
+            }
+            else
+            {
+                LOG_INFO(LOG_MODULE_SYSTEM, "TX frame unavailable");
+            }
         }
         else
         {
