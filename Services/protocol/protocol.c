@@ -262,6 +262,8 @@ bool Protocol_SendPacket(
     uint8_t        payload_length
 )
 {
+    uint16_t frame_length;
+
     protocol_tx_frame_valid = false;
     protocol_tx_frame_length = 0U;
 
