@@ -12,6 +12,7 @@
 #include "display/display.h"
 #include "uart/uart_driver.h"
 #include "protocol/protocol.h"
+#include "protocol/protocol_control.h"
 
 static uint8_t LED_timer;
 
@@ -47,7 +48,7 @@ void Firmware_Setup(void)
     TimeCore_StartTimer(LED_timer);
 
     {
-        const Protocol_SetIO_t test_set_io =
+        const Protocol_SetIO_t initial_set_io =
         {
             .inverter_pwm_rps = 25U,
             .evf2_duty = 0U,
@@ -63,7 +64,9 @@ void Firmware_Setup(void)
             .status_flags = 0U
         };
 
-        if (Protocol_SendSetIO(&test_set_io))
+        ProtocolControl_Init(&initial_set_io);
+
+        if (Protocol_SendSetIO(&initial_set_io))
         {
             LOG_INFO(LOG_MODULE_SYSTEM, "SetIO TX test sent");
         }
