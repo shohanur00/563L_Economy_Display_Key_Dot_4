@@ -1,4 +1,5 @@
 #include "firmware.h"
+#include "protocol/protocol_commands.h"
 #include "stm32g030xx.h"
 #include "systemclock/systemclock.h"
 #include "gpio/gpio.h"
@@ -52,15 +53,15 @@ void Firmware_Setup(void)
         {
             .inverter_pwm_rps = 25U,
             .evf2_duty = 0U,
-            .evf1_duty = 0U,
+            .evf1_duty = 25U,
             .reserved = 0U,
-            .cof_duty = 0U,
+            .cof_duty = 25U,
             .valve = PROTOCOL_VALVE_OFF,
-            .damper = PROTOCOL_DAMPER_OFF,
-            .load1 = U,
+            .damper = 3U,
+            .load1 = 5U, /* LED_CAL2 ON */
             .load2 = 0U,
             .load3 = 0U,
-            .beep_id = PROTOCOL_BUZZER_ID_NONE,
+            .beep_id = PROTOCOL_BUZZER_ID_ONCE,
             .status_flags = 0U
         };
 
@@ -74,7 +75,9 @@ void Firmware_Setup(void)
         {
             LOG_INFO(LOG_MODULE_SYSTEM, "SetIO TX test rejected");
         }
+        // ProtocolControl_SetLoad3EvH1(true);
     }
+    // ProtocolControl_SetDamper(PROTOCOL_DAMPER_DUAL_A_OPEN);
     // ProtocolControl_SetDamper(PROTOCOL_DAMPER_RESET);
 
     // if (ProtocolControl_SetLoad1LedCal1(true))
@@ -115,9 +118,9 @@ void Firmware_Loop(void)
         // ProtocolControl_SetLoad3DoorH(true);
         // ProtocolControl_SetLoad1LedCal2(true);
         // ProtocolControl_SetEvf2Duty(50);
-        ProtocolControl_SetLoad3EvH1(false);
-        ProtocolControl_SetEvf1Duty(50);        
-        ProtocolControl_SetCofDuty(50);
+        // ProtocolControl_SetLoad3EvH1(false);
+        // ProtocolControl_SetEvf1Duty(50);        
+        // ProtocolControl_SetCofDuty(50);
         // ProtocolControl_SetLoad3EvH1(true);
         // ProtocolControl_SetLoad1LedCal1(true);
         
