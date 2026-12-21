@@ -40,6 +40,8 @@ static uint16_t left_number  = FIRMWARE_TEMP_DISPLAY_MIN;
 static volatile uint32_t rx_frame_count;
 static volatile uint8_t  rx_last_cmd;
 
+static uint8_t led_timer;
+
 /* --------------------------------------------------------------------------
  * Helpers
  * -------------------------------------------------------------------------- */
@@ -122,8 +124,7 @@ void Firmware_Setup(void)
             .cof_duty         = FIRMWARE_INIT_COF_DUTY,
             .valve            = PROTOCOL_VALVE_OFF,
             .damper           = PROTOCOL_DAMPER_SINGLE_OPEN,
-            .load1            = (PROTOCOL_LOAD1_LED_CAL2 |
-                                 PROTOCOL_LOAD1_LED_CAL1),
+            .load1            = (PROTOCOL_LOAD1_LED_CAL2 ),
             .load2            = 0U,
             .load3            = 0U,
             .beep_id          = PROTOCOL_BUZZER_ID_ONCE,
@@ -141,6 +142,10 @@ void Firmware_Setup(void)
             LOG_INFO(LOG_MODULE_SYSTEM, "SetIO TX test rejected");
         }
     }
+
+    led_timer = TimeCore_CreateTimer(3000);
+    TimeCore_StartTimer(led_timer);
+
 }
 
 void Firmware_Loop(void)
@@ -157,6 +162,10 @@ void Firmware_Loop(void)
     {
         left_number = Firmware_NextDisplayNumber(left_number);
         Display_WriteLeftNumber(left_number);
+    }
+
+    if(TimeCore_ContinousExpiredEvent(led_timer)){
+        // ProtocolControl_SetLoad3EvH1(true);
     }
 
     Display_Update();
