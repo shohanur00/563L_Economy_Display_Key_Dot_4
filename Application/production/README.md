@@ -1,0 +1,5 @@
+# production
+
+Display-side production mode and related UI workflow.
+
+This directory is reserved for the architecture migration. Add implementation files only after the baseline hardware and build configuration are verified.
