@@ -98,12 +98,21 @@ void Firmware_Setup(void)
 
     Display_WriteNumbers(right_number, left_number);
 
+    /*
+     * Configure first (CMD 0x02): without it the Mainboard keeps the damper
+     * and the cabinet LEDs (CaL1/CaL2) disabled. Single damper is fitted.
+     */
+    if (!Protocol_SendConfigureLed(true, true, false))
     {
-        /*
-         * TODO: the protocol requires CMD 0x02 (Configure) before any other
-         * command ("Must Configure first before other CMD"). It is not
-         * implemented yet, so the Mainboard may ignore this SetIO.
-         */
+        LOG_INFO(LOG_MODULE_SYSTEM, "Configure LED rejected");
+    }
+
+    if (!Protocol_SendConfigureSingleDamper(true))
+    {
+        LOG_INFO(LOG_MODULE_SYSTEM, "Configure damper rejected");
+    }
+
+    {
         Protocol_SetIO_t initial_set_io =
         {
             .inverter_pwm_rps = FIRMWARE_INIT_INVERTER_RPS,
@@ -112,7 +121,7 @@ void Firmware_Setup(void)
             .reserved         = 0U,
             .cof_duty         = FIRMWARE_INIT_COF_DUTY,
             .valve            = PROTOCOL_VALVE_OFF,
-            .damper           = PROTOCOL_DAMPER_DUAL_B_OPEN,
+            .damper           = PROTOCOL_DAMPER_SINGLE_OPEN,
             .load1            = (PROTOCOL_LOAD1_LED_CAL2 |
                                  PROTOCOL_LOAD1_LED_CAL1),
             .load2            = 0U,

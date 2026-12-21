@@ -251,6 +251,56 @@ bool Protocol_SendSetIO(const Protocol_SetIO_t *set_io)
     );
 }
 
+bool Protocol_SendConfigureLed(
+    bool freezer_led_enable,
+    bool fridge_led_enable,
+    bool uv_led_enable
+)
+{
+    uint8_t payload[4];
+
+    payload[0] = PROTOCOL_CONFIG_ID_LED;
+    payload[1] = freezer_led_enable ? 1U : 0U;
+    payload[2] = fridge_led_enable ? 1U : 0U;
+    payload[3] = uv_led_enable ? 1U : 0U;
+
+    return Protocol_SendPacket(
+        PROTOCOL_CMD_CONFIGURE,
+        payload,
+        (uint8_t)sizeof(payload)
+    );
+}
+
+static void Protocol_PutU16BE(uint8_t *dest, uint16_t value)
+{
+    dest[0] = (uint8_t)(value >> 8U);
+    dest[1] = (uint8_t)value;
+}
+
+bool Protocol_SendConfigureSingleDamper(bool enable)
+{
+    uint8_t payload[20];
+
+    payload[0] = PROTOCOL_CONFIG_ID_DAMPER;
+    payload[1] = enable ? 1U : 0U;
+
+    Protocol_PutU16BE(&payload[2],  PROTOCOL_DAMPER_SINGLE_START_MS);
+    Protocol_PutU16BE(&payload[4],  PROTOCOL_DAMPER_SINGLE_STEP_MS);
+    Protocol_PutU16BE(&payload[6],  PROTOCOL_DAMPER_SINGLE_STOP_MS);
+    Protocol_PutU16BE(&payload[8],  PROTOCOL_DAMPER_SINGLE_TOTAL_STEPS);
+    Protocol_PutU16BE(&payload[10], PROTOCOL_DAMPER_SINGLE_EXTRA_CLOSE);
+    Protocol_PutU16BE(&payload[12], PROTOCOL_DAMPER_SINGLE_NONE_STEP);
+    Protocol_PutU16BE(&payload[14], PROTOCOL_DAMPER_SINGLE_A_STEP);
+    Protocol_PutU16BE(&payload[16], PROTOCOL_DAMPER_SINGLE_B_STEP);
+    Protocol_PutU16BE(&payload[18], PROTOCOL_DAMPER_SINGLE_AB_STEP);
+
+    return Protocol_SendPacket(
+        PROTOCOL_CMD_CONFIGURE,
+        payload,
+        (uint8_t)sizeof(payload)
+    );
+}
+
 bool Protocol_GetLastTxFrame(const uint8_t **frame, uint16_t *frame_length)
 {
     if ((frame == 0) || (frame_length == 0) || !protocol_tx_frame_valid)

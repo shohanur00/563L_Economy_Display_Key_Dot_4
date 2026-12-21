@@ -10,6 +10,27 @@
 #define PROTOCOL_CMD_AUTO_TEST       0x06U
 #define PROTOCOL_CMD_WIFI_TRANSFER   0x07U
 
+/* Configure (CMD 0x02) sub-command IDs: first payload byte. */
+#define PROTOCOL_CONFIG_ID_DOOR_SWITCH   0x01U
+#define PROTOCOL_CONFIG_ID_VALVE         0x02U
+#define PROTOCOL_CONFIG_ID_DAMPER        0x03U
+#define PROTOCOL_CONFIG_ID_LED           0x04U
+
+/*
+ * Single damper parameters from the Configure sheet (M->S, Single row).
+ * All values are sent as 16-bit big endian. Dual damper uses different
+ * values (TOTAL 6330, EXTRA_CLOSE 0, A 2110, B 4220, AB 6330).
+ */
+#define PROTOCOL_DAMPER_SINGLE_START_MS      4U
+#define PROTOCOL_DAMPER_SINGLE_STEP_MS       4U
+#define PROTOCOL_DAMPER_SINGLE_STOP_MS       4U
+#define PROTOCOL_DAMPER_SINGLE_TOTAL_STEPS   1750U
+#define PROTOCOL_DAMPER_SINGLE_EXTRA_CLOSE   100U
+#define PROTOCOL_DAMPER_SINGLE_NONE_STEP     0U
+#define PROTOCOL_DAMPER_SINGLE_A_STEP        1750U
+#define PROTOCOL_DAMPER_SINGLE_B_STEP        0U
+#define PROTOCOL_DAMPER_SINGLE_AB_STEP       1750U
+
 /* SetIO field limits (S.B563ZBW.1 Board Communication Protocol V2). */
 #define PROTOCOL_SETIO_INVERTER_RPS_MIN   25U
 #define PROTOCOL_SETIO_INVERTER_RPS_MAX   75U

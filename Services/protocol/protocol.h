@@ -36,6 +36,19 @@ bool Protocol_GetLastTxFrame(const uint8_t **frame, uint16_t *frame_length);
 
 bool Protocol_SendSetIO(const Protocol_SetIO_t *set_io);
 
+/*
+ * Configure commands (CMD 0x02). The Mainboard echoes each one back (S->M).
+ * LED: enables the Freezer / Fridge / UV cabinet LED outputs.
+ * Damper: enables the damper and sets the single-damper motion parameters.
+ */
+bool Protocol_SendConfigureLed(
+    bool freezer_led_enable,
+    bool fridge_led_enable,
+    bool uv_led_enable
+);
+
+bool Protocol_SendConfigureSingleDamper(bool enable);
+
 bool Protocol_SendPacket(
     uint8_t        command,
     const uint8_t *payload,
