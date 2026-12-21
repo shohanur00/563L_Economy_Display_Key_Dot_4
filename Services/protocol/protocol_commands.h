@@ -10,7 +10,18 @@
 #define PROTOCOL_CMD_AUTO_TEST       0x06U
 #define PROTOCOL_CMD_WIFI_TRANSFER   0x07U
 
-/* SetIO Byte 9: valve mode. */
+/* SetIO field limits (S.B563ZBW.1 Board Communication Protocol V2). */
+#define PROTOCOL_SETIO_INVERTER_RPS_MIN   25U
+#define PROTOCOL_SETIO_INVERTER_RPS_MAX   75U
+#define PROTOCOL_SETIO_DUTY_MAX           100U
+#define PROTOCOL_SETIO_STATUS_FLAG_MAX    1U  /* Byte 15: AbnormalShutdown / SelfDiagnostic, 0/1 */
+
+/*
+ * SetIO Byte 9: valve mode.
+ * NOTE: the Version (CMD 0x05) sheet states "0~6, >=7 = Reset", which conflicts
+ * with this table (CO_MODE = 7, RESET = 9). Confirm against the Mainboard
+ * firmware before sending PROTOCOL_VALVE_CO_MODE.
+ */
 typedef enum
 {
     PROTOCOL_VALVE_OFF       = 1U,

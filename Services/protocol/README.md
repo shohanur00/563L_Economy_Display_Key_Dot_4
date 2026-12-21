@@ -25,9 +25,11 @@ another RX buffer.
 
 Headers are `0xA5` (Master to Slave) and `0x5A` (Slave to Master).
 
-The protocol description defines Length as `N + 3`. Therefore the complete
-frame size is `Length + 3` bytes, including Header and the two CRC bytes.
-The parser rejects Length values below 3 and supports the full one-byte Length
+The Length field is the **total frame size** in bytes, Header through CRC_L
+(the workbook's `n + 3`, where `n` is the index of the last data byte). Examples
+from the workbook: SetIO request = 18, Version response = 38. The parser and
+the frame builder both use this meaning. The smallest valid frame is 6 bytes.
+The parser rejects Length values below 6 and supports the full one-byte Length
 range.
 
 ## API

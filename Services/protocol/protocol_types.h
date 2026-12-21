@@ -26,7 +26,7 @@ typedef struct
     uint8_t load3;                     /* Byte 13 */
 
     Protocol_BuzzerID_t beep_id;       /* Byte 14 */
-    uint8_t status_flags;              /* Byte 15: bit mapping not confirmed yet */
+    uint8_t status_flags;              /* Byte 15: AbnormalShutdown / SelfDiagnostic, 0 or 1 */
 
 } Protocol_SetIO_t;
 

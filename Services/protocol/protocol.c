@@ -6,10 +6,16 @@
 #define PROTOCOL_TX_MAX_FRAME_SIZE    255U
 #define PROTOCOL_TX_MIN_FRAME_SIZE    6U
 
+#ifndef PROTOCOL_RX_VALIDATION_ENABLE
+#define PROTOCOL_RX_VALIDATION_ENABLE 1U
+#endif
+
 static Protocol_FrameHandler_t protocol_frame_handler;
 static uint8_t protocol_tx_frame[PROTOCOL_TX_MAX_FRAME_SIZE];
 static uint16_t protocol_tx_frame_length;
 static bool protocol_tx_frame_valid;
+static uint16_t protocol_rx_checksum_error_count;
+static uint16_t protocol_rx_crc_error_count;
 
 static uint16_t Protocol_CalculateCRC16(
     const uint8_t *data,
@@ -211,12 +217,13 @@ bool Protocol_SendSetIO(const Protocol_SetIO_t *set_io)
         return false;
     }
 
-    if ((set_io->inverter_pwm_rps < 25U) ||
-        (set_io->inverter_pwm_rps > 75U) ||
-        (set_io->evf2_duty > 100U) ||
-        (set_io->evf1_duty > 100U) ||
-        (set_io->cof_duty > 100U) ||
+    if ((set_io->inverter_pwm_rps < PROTOCOL_SETIO_INVERTER_RPS_MIN) ||
+        (set_io->inverter_pwm_rps > PROTOCOL_SETIO_INVERTER_RPS_MAX) ||
+        (set_io->evf2_duty > PROTOCOL_SETIO_DUTY_MAX) ||
+        (set_io->evf1_duty > PROTOCOL_SETIO_DUTY_MAX) ||
+        (set_io->cof_duty > PROTOCOL_SETIO_DUTY_MAX) ||
         (set_io->reserved != 0U) ||
+        (set_io->status_flags > PROTOCOL_SETIO_STATUS_FLAG_MAX) ||
         !Protocol_IsValidValveMode(set_io->valve) ||
         !Protocol_IsValidDamperMode(set_io->damper) ||
         !Protocol_IsValidBuzzerID(set_io->beep_id))
@@ -290,6 +297,18 @@ bool Protocol_SendPacket(
     return true;
 }
 
+bool Protocol_GetRxErrorCounts(uint16_t *checksum_errors, uint16_t *crc_errors)
+{
+    if ((checksum_errors == 0) || (crc_errors == 0))
+    {
+        return false;
+    }
+
+    *checksum_errors = protocol_rx_checksum_error_count;
+    *crc_errors = protocol_rx_crc_error_count;
+    return true;
+}
+
 void Protocol_Process(void)
 {
     uint8_t data;
@@ -300,6 +319,26 @@ void Protocol_Process(void)
     {
         if (Protocol_Parser_PushByte(data, &frame, &frame_length))
         {
+#if (PROTOCOL_RX_VALIDATION_ENABLE == 1U)
+            /*
+             * Only frames that pass CheckSum and CRC16 reach the handler.
+             * The same CheckSum/CRC ranges as the TX path are used (see
+             * Protocol_BuildPacket). Confirm them against a real Mainboard
+             * frame; build with PROTOCOL_RX_VALIDATION_ENABLE=0 to bypass.
+             */
+            if (!Protocol_ValidateChecksum(frame, frame_length))
+            {
+                protocol_rx_checksum_error_count++;
+                continue;
+            }
+
+            if (!Protocol_ValidateCRC16(frame, frame_length))
+            {
+                protocol_rx_crc_error_count++;
+                continue;
+            }
+#endif
+
             if (protocol_frame_handler != 0)
             {
                 protocol_frame_handler(frame, frame_length);

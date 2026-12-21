@@ -49,14 +49,9 @@ bool Protocol_Parser_PushByte(
 
         if (length_field < PROTOCOL_MIN_LENGTH_FIELD)
         {
+            /* Impossible length: drop the header and hunt for the next one. */
             protocol_frame_index = 0U;
             protocol_expected_frame_length = 0U;
-
-            if (Protocol_Parser_IsHeader(data))
-            {
-                protocol_frame[0] = data;
-                protocol_frame_index = 1U;
-            }
 
             return false;
         }

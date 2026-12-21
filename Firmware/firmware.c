@@ -1,6 +1,5 @@
 #include "firmware.h"
 #include "protocol/protocol_commands.h"
-#include "stm32g030xx.h"
 #include "systemclock/systemclock.h"
 #include "gpio/gpio.h"
 #include "board.h"
@@ -8,17 +7,70 @@
 #include "logger/frontend/logger.h"
 #include <stdbool.h>
 #include <stdint.h>
-// #include "tm1648a/tm1648a.h"
 #include "captouch/captouch.h"
 #include "display/display.h"
 #include "uart/uart_driver.h"
 #include "protocol/protocol.h"
 #include "protocol/protocol_control.h"
 
-static uint8_t LED_timer;
+/* --------------------------------------------------------------------------
+ * Test UI configuration
+ * -------------------------------------------------------------------------- */
 
-static uint16_t RightNumber = 95;
-static uint16_t LeftNumber = 95;
+#define FIRMWARE_TEMP_DISPLAY_MIN        95U
+#define FIRMWARE_TEMP_DISPLAY_MAX        115U
+
+#define FIRMWARE_TOUCH_CH_RIGHT_DISPLAY   2U   /* Right display number */
+#define FIRMWARE_TOUCH_CH_LEFT_DISPLAY    3U   /* Left display number  */
+
+/* Initial SetIO values sent to the Mainboard after start-up. */
+#define FIRMWARE_INIT_INVERTER_RPS       PROTOCOL_SETIO_INVERTER_RPS_MIN
+#define FIRMWARE_INIT_EVF2_DUTY          0U
+#define FIRMWARE_INIT_EVF1_DUTY          25U
+#define FIRMWARE_INIT_COF_DUTY           25U
+
+/* --------------------------------------------------------------------------
+ * State
+ * -------------------------------------------------------------------------- */
+
+static uint16_t right_number = FIRMWARE_TEMP_DISPLAY_MIN;
+static uint16_t left_number  = FIRMWARE_TEMP_DISPLAY_MIN;
+
+/* Updated by Firmware_OnProtocolFrame(); valid frames only (CheckSum + CRC16 ok). */
+static volatile uint32_t rx_frame_count;
+static volatile uint8_t  rx_last_cmd;
+
+/* --------------------------------------------------------------------------
+ * Helpers
+ * -------------------------------------------------------------------------- */
+
+static void Firmware_OnProtocolFrame(const uint8_t *frame, uint16_t frame_length)
+{
+    (void)frame_length;
+
+    /*
+     * frame[0] = 0x5A, frame[3] = CMD. The Mainboard heartbeat is CMD 0x03
+     * (S->M, every 500 ms); decoding it is the next step.
+     */
+    rx_last_cmd = frame[3];
+    rx_frame_count++;
+}
+
+static uint16_t Firmware_NextDisplayNumber(uint16_t value)
+{
+    value++;
+
+    if (value > FIRMWARE_TEMP_DISPLAY_MAX)
+    {
+        value = FIRMWARE_TEMP_DISPLAY_MIN;
+    }
+
+    return value;
+}
+
+/* --------------------------------------------------------------------------
+ * Public API
+ * -------------------------------------------------------------------------- */
 
 void Firmware_Setup(void)
 {
@@ -37,117 +89,66 @@ void Firmware_Setup(void)
     UART_Driver_Rx_Interrupt_Enable(COMM_UART_INSTANCE);
 
     Protocol_Init();
+    Protocol_SetFrameHandler(Firmware_OnProtocolFrame);
+
     TimeCore_Init();
     LOG_Init();
     Display_Init();
     CapTouch_Init();
 
-    Display_WriteNumbers(95, 95);
+    Display_WriteNumbers(right_number, left_number);
 
-    LED_timer = TimeCore_CreateTimer(500);
-    TimeCore_SetDurationSecurely(LED_timer, 1000);
-    TimeCore_StartTimer(LED_timer);
-
-    // Hello
-    Protocol_SetIO_t initial_set_io =
     {
-        .inverter_pwm_rps = 25U,                              /* range 25..75 */
-        .evf2_duty        = 0U,
-        .evf1_duty        = 25U,
-        .reserved         = 0U,
-        .cof_duty         = 25U,
-        .valve            = PROTOCOL_VALVE_OFF,
-        .damper           = PROTOCOL_DAMPER_DUAL_B_OPEN,      /* 3U */
-        .load1            = (PROTOCOL_LOAD1_LED_CAL2 |
-                            PROTOCOL_LOAD1_LED_CAL1),        /* 5U */
-        .load2            = 0U,
-        .load3            = 0U,
-        .beep_id          = PROTOCOL_BUZZER_ID_ONCE,
-        .status_flags     = 0U
-    };
+        /*
+         * TODO: the protocol requires CMD 0x02 (Configure) before any other
+         * command ("Must Configure first before other CMD"). It is not
+         * implemented yet, so the Mainboard may ignore this SetIO.
+         */
+        Protocol_SetIO_t initial_set_io =
+        {
+            .inverter_pwm_rps = FIRMWARE_INIT_INVERTER_RPS,
+            .evf2_duty        = FIRMWARE_INIT_EVF2_DUTY,
+            .evf1_duty        = FIRMWARE_INIT_EVF1_DUTY,
+            .reserved         = 0U,
+            .cof_duty         = FIRMWARE_INIT_COF_DUTY,
+            .valve            = PROTOCOL_VALVE_OFF,
+            .damper           = PROTOCOL_DAMPER_DUAL_B_OPEN,
+            .load1            = (PROTOCOL_LOAD1_LED_CAL2 |
+                                 PROTOCOL_LOAD1_LED_CAL1),
+            .load2            = 0U,
+            .load3            = 0U,
+            .beep_id          = PROTOCOL_BUZZER_ID_ONCE,
+            .status_flags     = 0U
+        };
 
-    ProtocolControl_Init(&initial_set_io);
+        (void)ProtocolControl_Init(&initial_set_io);
 
-    if (Protocol_SendSetIO(&initial_set_io))
-    {
-        LOG_INFO(LOG_MODULE_SYSTEM, "SetIO TX test sent");
+        if (Protocol_SendSetIO(&initial_set_io))
+        {
+            LOG_INFO(LOG_MODULE_SYSTEM, "SetIO TX test sent");
+        }
+        else
+        {
+            LOG_INFO(LOG_MODULE_SYSTEM, "SetIO TX test rejected");
+        }
     }
-    else
-    {
-        LOG_INFO(LOG_MODULE_SYSTEM, "SetIO TX test rejected");
-    }
-    // ProtocolControl_SetLoad3EvH1(true);
-    
-    // ProtocolControl_SetDamper(PROTOCOL_DAMPER_DUAL_A_OPEN);
-    // ProtocolControl_SetDamper(PROTOCOL_DAMPER_RESET);
-
-    // if (ProtocolControl_SetLoad1LedCal1(true))
-    //     {
-    //         const uint8_t *tx_frame;
-    //         uint16_t tx_length;
-
-    //         LOG_INFO(LOG_MODULE_SYSTEM, "Load1 LED CAL1: SUCCESS");
-
-    //         if (Protocol_GetLastTxFrame(&tx_frame, &tx_length))
-    //         {
-    //             LOG_INFO(LOG_MODULE_SYSTEM, "TX Length: %u", tx_length);
-    //             LOG_INFO(LOG_MODULE_SYSTEM, "TX Load1 Byte [11]: %X", tx_frame[11]);
-    //             LOG_INFO(LOG_MODULE_SYSTEM, "CAL1 Bit: %s",
-    //                      ((tx_frame[11] & PROTOCOL_LOAD1_LED_CAL1) != 0U) ?
-    //                      "SET" : "NOT SET");
-    //         }
-    //         else
-    //         {
-    //             LOG_INFO(LOG_MODULE_SYSTEM, "TX frame unavailable");
-    //         }
-    //     }
-    //     else
-    //     {
-    //         LOG_INFO(LOG_MODULE_SYSTEM, "Load1 LED CAL1: FAILED");
-    //     }
 }
 
 void Firmware_Loop(void)
 {
     Protocol_Process();
 
-    if (TimeCore_ContinousExpiredEvent(LED_timer))
+    if (CapTouch_Short_Pressed_Single_Channel(FIRMWARE_TOUCH_CH_RIGHT_DISPLAY))
     {
-        // LOG_INFO(LOG_MODULE_SYSTEM, "Firmware Running...");
-
-        // ProtocolControl_SetBuzzer(PROTOCOL_BUZZER_ID_ONCE);
-        // ProtocolControl_SetLoad3DoorH(true);
-        // ProtocolControl_SetLoad1LedCal2(true);
-        // ProtocolControl_SetEvf2Duty(50);
-        // ProtocolControl_SetLoad3EvH1(false);
-        // ProtocolControl_SetEvf1Duty(50);        
-        // ProtocolControl_SetCofDuty(50);
-        // ProtocolControl_SetLoad3EvH1(true);
-        // ProtocolControl_SetLoad1LedCal1(true);
-        
-        
+        right_number = Firmware_NextDisplayNumber(right_number);
+        Display_WriteRightNumber(right_number);
     }
 
-    if (CapTouch_Short_Pressed_Single_Channel(2))
+    if (CapTouch_Short_Pressed_Single_Channel(FIRMWARE_TOUCH_CH_LEFT_DISPLAY))
     {
-        RightNumber++;
-        if (RightNumber > 115U)
-        {
-            RightNumber = 95U;
-        }
-        Display_WriteRightNumber(RightNumber);
+        left_number = Firmware_NextDisplayNumber(left_number);
+        Display_WriteLeftNumber(left_number);
     }
-
-    if (CapTouch_Short_Pressed_Single_Channel(3))
-    {
-        LeftNumber++;
-        if (LeftNumber > 115U)
-        {
-            LeftNumber = 95U;
-        }
-        Display_WriteLeftNumber(LeftNumber);
-    }
-
 
     Display_Update();
     TimeCore_MainLoop();

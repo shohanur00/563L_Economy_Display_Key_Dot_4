@@ -19,6 +19,9 @@ void Protocol_Init(void);
 void Protocol_SetFrameHandler(Protocol_FrameHandler_t handler);
 void Protocol_Process(void);
 
+/* Frames dropped by Protocol_Process() because of a bad CheckSum / CRC16. */
+bool Protocol_GetRxErrorCounts(uint16_t *checksum_errors, uint16_t *crc_errors);
+
 bool Protocol_BuildPacket(
     uint8_t         command,
     const uint8_t  *payload,
