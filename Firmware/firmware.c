@@ -48,7 +48,7 @@ void Firmware_Setup(void)
     TimeCore_SetDurationSecurely(LED_timer, 1000);
     TimeCore_StartTimer(LED_timer);
 
-    
+    // Hello
     Protocol_SetIO_t initial_set_io =
     {
         .inverter_pwm_rps = 25U,                              /* range 25..75 */
