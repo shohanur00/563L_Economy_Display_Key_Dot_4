@@ -164,7 +164,7 @@ target_sources(${PROJECT_NAME} PRIVATE
     # -------------------------------------------------------------------------
 
     App/app.c
-    
+
 
 )
 
@@ -219,9 +219,8 @@ if(BOOTLOADER_VALUE EQUAL 1)
         # ---------------------------------------------------------------------
 
         Bootloader/jump/bl_jump.c
-        
 
-    ) 
+    )
 
 else()
 
@@ -235,13 +234,21 @@ else()
         App/app.c
 
 
-        # -------------------------------------------------------------------------
+        # ---------------------------------------------------------------------
         # Logger
         # -------------------------------------------------------------------------
 
         Services/logger/core/logger.c
         Services/logger/core/logger_hal.c
         Services/logger/backends/uart/logger_uart.c
+
+        # ---------------------------------------------------------------------
+        # Board Communication Protocol
+        # ---------------------------------------------------------------------
+
+        Services/protocol/protocol.c
+        Services/protocol/protocol_parser.c
+        Services/protocol/protocol_control.c
 
         Drivers/tm1648a/tm1648a.c
         Drivers/softserial/soft_serial.c
@@ -317,7 +324,7 @@ target_include_directories(${PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/Firmware
 
 )
- 
+
 
 # =============================================================================
 # Compiler Options

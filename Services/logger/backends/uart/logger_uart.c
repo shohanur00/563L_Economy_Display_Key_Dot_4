@@ -94,15 +94,15 @@ static void LOG_UART_Config(void)
      * Parity Configuration
      * -------------------------------------------------------- */
 
-#if (LOG_UART_PARITY == UART_PARITY_NONE)
+#if (LOG_UART_PARITY == COMMON_UART_PARITY_NONE)
 
     /* No parity */
 
-#elif (LOG_UART_PARITY == UART_PARITY_EVEN)
+#elif (LOG_UART_PARITY == COMMON_UART_PARITY_EVEN)
 
     uart->CR1 |= USART_CR1_PCE;
 
-#elif (LOG_UART_PARITY == UART_PARITY_ODD)
+#elif (LOG_UART_PARITY == COMMON_UART_PARITY_ODD)
 
     uart->CR1 |= USART_CR1_PCE | USART_CR1_PS;
 
@@ -116,11 +116,11 @@ static void LOG_UART_Config(void)
      * Stop Bit Configuration
      * -------------------------------------------------------- */
 
-#if (LOG_UART_STOP_BITS == UART_STOPBITS_1)
+#if (LOG_UART_STOP_BITS == COMMON_UART_STOPBITS_1)
 
     /* One stop bit: STOP = 00 */
 
-#elif (LOG_UART_STOP_BITS == UART_STOPBITS_2)
+#elif (LOG_UART_STOP_BITS == COMMON_UART_STOPBITS_2)
 
     uart->CR2 |= USART_CR2_STOP_1;
 

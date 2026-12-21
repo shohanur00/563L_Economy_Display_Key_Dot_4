@@ -74,6 +74,39 @@ static const GPIO_InitEntry_t gpio_init_table[] =
             .initial_state      = GPIO_LOW,
         },
     },
+    {
+        .name   = LOG_UART_RX,
+        .config = {
+            .mode               = GPIO_MODE_ALTERNATE,
+            .pull               = GPIO_PULL_UP,
+            .speed              = GPIO_SPEED_HIGH,
+            .output_type        = GPIO_OUTPUT_PUSH_PULL,
+            .alternate_function = 1U, /* AF1 for USART2_RX */
+            .initial_state      = GPIO_LOW,
+        },
+    },
+    {
+        .name   = COMM_UART_TX,
+        .config = {
+            .mode               = GPIO_MODE_ALTERNATE,
+            .pull               = GPIO_PULL_UP,
+            .speed              = GPIO_SPEED_HIGH,
+            .output_type        = GPIO_OUTPUT_PUSH_PULL,
+            .alternate_function = 0U, /* AF0 for USART1_TX */
+            .initial_state      = GPIO_LOW,
+        },
+    },
+    {
+        .name   = COMM_UART_RX,
+        .config = {
+            .mode               = GPIO_MODE_ALTERNATE,
+            .pull               = GPIO_PULL_UP,
+            .speed              = GPIO_SPEED_HIGH,
+            .output_type        = GPIO_OUTPUT_PUSH_PULL,
+            .alternate_function = 0U, /* AF0 for USART1_RX */
+            .initial_state      = GPIO_LOW,
+        },
+    },
 
     {
         .name   = SOFT_SERIAL_CLK,
@@ -113,6 +146,9 @@ static const GPIO_HAL_Pin_t gpio_map[GPIO_COUNT] =
     #else
         [GPIO_LED] = { .port = LED_PORT, .pin = LED_PIN },      //LED_PORT and LED_PIN are defined in board.h
         [LOG_UART_TX] = { .port = LOG_UART_TX_PORT, .pin = LOG_UART_TX_PIN },
+        [LOG_UART_RX] = { .port = LOG_UART_RX_PORT, .pin = LOG_UART_RX_PIN },
+        [COMM_UART_TX] = { .port = COMM_UART_TX_PORT, .pin = COMM_UART_TX_PIN },
+        [COMM_UART_RX] = { .port = COMM_UART_RX_PORT, .pin = COMM_UART_RX_PIN },
         [SOFT_SERIAL_CLK] = { .port = SOFT_SERIAL_CLK_PORT, .pin = SOFT_SERIAL_CLK_PIN },
         [SOFT_SERIAL_DIO] = { .port = SOFT_SERIAL_DIO_PORT, .pin = SOFT_SERIAL_DIO_PIN },
     #endif
