@@ -48,35 +48,36 @@ void Firmware_Setup(void)
     TimeCore_SetDurationSecurely(LED_timer, 1000);
     TimeCore_StartTimer(LED_timer);
 
+    
+    Protocol_SetIO_t initial_set_io =
     {
-        Protocol_SetIO_t initial_set_io =
-        {
-            .inverter_pwm_rps = 25U,
-            .evf2_duty = 0U,
-            .evf1_duty = 25U,
-            .reserved = 0U,
-            .cof_duty = 25U,
-            .valve = PROTOCOL_VALVE_OFF,
-            .damper = 3U,
-            .load1 = 5U, /* LED_CAL2 ON */
-            .load2 = 0U,
-            .load3 = 0U,
-            .beep_id = PROTOCOL_BUZZER_ID_ONCE,
-            .status_flags = 0U
-        };
+        .inverter_pwm_rps = 25U,                              /* range 25..75 */
+        .evf2_duty        = 0U,
+        .evf1_duty        = 25U,
+        .reserved         = 0U,
+        .cof_duty         = 25U,
+        .valve            = PROTOCOL_VALVE_OFF,
+        .damper           = PROTOCOL_DAMPER_DUAL_B_OPEN,      /* 3U */
+        .load1            = (PROTOCOL_LOAD1_LED_CAL2 |
+                            PROTOCOL_LOAD1_LED_CAL1),        /* 5U */
+        .load2            = 0U,
+        .load3            = 0U,
+        .beep_id          = PROTOCOL_BUZZER_ID_ONCE,
+        .status_flags     = 0U
+    };
 
-        ProtocolControl_Init(&initial_set_io);
+    ProtocolControl_Init(&initial_set_io);
 
-        if (Protocol_SendSetIO(&initial_set_io))
-        {
-            LOG_INFO(LOG_MODULE_SYSTEM, "SetIO TX test sent");
-        }
-        else
-        {
-            LOG_INFO(LOG_MODULE_SYSTEM, "SetIO TX test rejected");
-        }
-        // ProtocolControl_SetLoad3EvH1(true);
+    if (Protocol_SendSetIO(&initial_set_io))
+    {
+        LOG_INFO(LOG_MODULE_SYSTEM, "SetIO TX test sent");
     }
+    else
+    {
+        LOG_INFO(LOG_MODULE_SYSTEM, "SetIO TX test rejected");
+    }
+    // ProtocolControl_SetLoad3EvH1(true);
+    
     // ProtocolControl_SetDamper(PROTOCOL_DAMPER_DUAL_A_OPEN);
     // ProtocolControl_SetDamper(PROTOCOL_DAMPER_RESET);
 
