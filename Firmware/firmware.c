@@ -18,8 +18,8 @@
  * Test UI configuration
  * -------------------------------------------------------------------------- */
 
-#define FIRMWARE_TEMP_DISPLAY_MIN        95U
-#define FIRMWARE_TEMP_DISPLAY_MAX        115U
+#define FIRMWARE_TEMP_DISPLAY_MIN        -500U
+#define FIRMWARE_TEMP_DISPLAY_MAX        500U
 
 #define FIRMWARE_TOUCH_CH_RIGHT_DISPLAY   2U   /* Right display number */
 #define FIRMWARE_TOUCH_CH_LEFT_DISPLAY    3U   /* Left display number  */
@@ -164,6 +164,7 @@ void Firmware_Loop(void)
 
     if(TimeCore_ContinousExpiredEvent(led_timer)){
         // ProtocolControl_SetLoad3EvH1(true);
+        Display_WriteNumbers(ProtocolStatus_GetCaS1DeciC(), ProtocolStatus_GetCaS2DeciC());
         LOG_DEBUG(LOG_MODULE_SYSTEM,"FC: %d",ProtocolStatus_GetCaS1DeciC());
     }
 
