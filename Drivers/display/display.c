@@ -1,5 +1,6 @@
 #include "display.h"
 #include "tm1648a/tm1648a.h"
+#include "Parameters/display_parameters.h"
 
 /* ============================================================
  * Private Functions
@@ -189,6 +190,16 @@ void Display_WriteRightTemperature(int16_t temperature_deci_c)
     int32_t value = temperature_deci_c;
     int16_t rounded_temperature;
 
+    /* Right side: Fridge temperature range. */
+    if (value < ((int32_t)DISPLAY_FRIDGE_TEMP_MIN_C * 10))
+    {
+        value = (int32_t)DISPLAY_FRIDGE_TEMP_MIN_C * 10;
+    }
+    else if (value > ((int32_t)DISPLAY_FRIDGE_TEMP_MAX_C * 10))
+    {
+        value = (int32_t)DISPLAY_FRIDGE_TEMP_MAX_C * 10;
+    }
+
     if (value < 0)
     {
         rounded_temperature = (int16_t)(-(((-value) + 5) / 10));
@@ -205,6 +216,16 @@ void Display_WriteLeftTemperature(int16_t temperature_deci_c)
 {
     int32_t value = temperature_deci_c;
     int16_t rounded_temperature;
+
+    /* Left side: Freezer temperature range. */
+    if (value < ((int32_t)DISPLAY_FREEZER_TEMP_MIN_C * 10))
+    {
+        value = (int32_t)DISPLAY_FREEZER_TEMP_MIN_C * 10;
+    }
+    else if (value > ((int32_t)DISPLAY_FREEZER_TEMP_MAX_C * 10))
+    {
+        value = (int32_t)DISPLAY_FREEZER_TEMP_MAX_C * 10;
+    }
 
     if (value < 0)
     {
