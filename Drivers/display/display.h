@@ -45,11 +45,11 @@ void Display_Clear(void);
 void Display_WriteRightNumber(uint16_t number);
 void Display_WriteLeftNumber(uint16_t number);
 
-/* Write signed temperature: -99 to 99 */
-void Display_WriteRightTemperature(int16_t temperature);
-void Display_WriteLeftTemperature(int16_t temperature);
-void Display_WriteTemperatures(int16_t right_temperature,
-                               int16_t left_temperature);
+/* Write signed temperature from deci-degrees Celsius, rounded to whole °C. */
+void Display_WriteRightTemperature(int16_t temperature_deci_c);
+void Display_WriteLeftTemperature(int16_t temperature_deci_c);
+void Display_WriteTemperatures(int16_t right_temperature_deci_c,
+                               int16_t left_temperature_deci_c);
 
 /* Write number to both sides */
 void Display_WriteNumbers(uint16_t right_number,
