@@ -140,18 +140,6 @@ void Firmware_Loop(void)
 
     TouchButton_Process();
 
-    switch (TouchButton_GetEvent())
-    {
-    case TOUCH_BUTTON_EVENT_SET_FREEZER:
-    case TOUCH_BUTTON_EVENT_DEFROST:
-    case TOUCH_BUTTON_EVENT_SET_FRIDGE:
-    case TOUCH_BUTTON_EVENT_DIAGNOSIS:
-    case TOUCH_BUTTON_EVENT_RESET:
-        /* Product actions are not implemented yet */
-        break;
-    default:
-        break;
-    }
 
     if(TimeCore_ContinousExpiredEvent(led_timer)){
         // ProtocolControl_SetLoad3EvH1(true);
