@@ -1,4 +1,3 @@
-
 #include "display.h"
 #include "tm1648a/tm1648a.h"
 
@@ -9,6 +8,42 @@
 static uint8_t Display_IsValidDigit(uint8_t digit)
 {
     return ((digit >= 1U) && (digit <= DISPLAY_DIGIT_COUNT));
+}
+
+static void Display_WriteSignedTemperature(uint8_t first_digit, int16_t temperature)
+{
+    uint16_t magnitude;
+
+    if ((temperature < -99) || (temperature > 99))
+    {
+        return;
+    }
+
+    if (temperature < 0)
+    {
+        magnitude = (uint16_t)(-temperature);
+
+        Display_WriteChar(first_digit, DISPLAY_CHAR_MINUS);
+    }
+    else
+    {
+        magnitude = (uint16_t)temperature;
+
+        Display_WriteChar(first_digit, DISPLAY_CHAR_BLANK);
+    }
+
+    if (magnitude < 10U)
+    {
+        Display_WriteChar((uint8_t)(first_digit + 1U), DISPLAY_CHAR_BLANK);
+    }
+    else
+    {
+        Display_WriteDigit((uint8_t)(first_digit + 1U),
+                           (uint8_t)(magnitude / 10U));
+    }
+
+    Display_WriteDigit((uint8_t)(first_digit + 2U),
+                       (uint8_t)(magnitude % 10U));
 }
 
 
@@ -62,13 +97,6 @@ void Display_SetDigit(uint8_t digit, uint8_t segments)
 
 /* ============================================================
  * Write Character
- *
- * Character index follows TM1648A character table:
- * 0-9  = Numeric characters
- * 10   = Blank
- * 11   = Minus
- * 12-20 = A, b, C, d, E, F, L, U, H
- * 21-22 = Custom characters
  * ============================================================ */
 
 void Display_WriteChar(uint8_t digit, uint8_t character_index)
@@ -96,9 +124,6 @@ void Display_WriteDigit(uint8_t digit, uint8_t number)
 
 /* ============================================================
  * Write 3-Digit Number on Right Side
- *
- * Physical digits: 1, 2, 3
- * Example: 245
  * ============================================================ */
 
 void Display_WriteRightNumber(uint16_t number)
@@ -124,9 +149,6 @@ void Display_WriteRightNumber(uint16_t number)
 
 /* ============================================================
  * Write 3-Digit Number on Left Side
- *
- * Physical digits: 4, 5, 6
- * Example: 123
  * ============================================================ */
 
 void Display_WriteLeftNumber(uint16_t number)
@@ -147,6 +169,24 @@ void Display_WriteLeftNumber(uint16_t number)
     TM1648A_Write_Character(
         DISPLAY_LEFT_DIGIT_3,
         (uint8_t)(number % 10U));
+}
+
+
+/* ============================================================
+ * Write Signed Temperature
+ *
+ * Negative values use the first digit as the minus sign.
+ * Supported range: -99 to 99.
+ * ============================================================ */
+
+void Display_WriteRightTemperature(int16_t temperature)
+{
+    Display_WriteSignedTemperature(DISPLAY_RIGHT_DIGIT_1, temperature);
+}
+
+void Display_WriteLeftTemperature(int16_t temperature)
+{
+    Display_WriteSignedTemperature(DISPLAY_LEFT_DIGIT_1, temperature);
 }
 
 
