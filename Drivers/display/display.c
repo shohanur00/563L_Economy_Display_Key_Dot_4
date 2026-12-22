@@ -177,14 +177,38 @@ void Display_WriteLeftNumber(uint16_t number)
  * Supported range: -99 to 99.
  * ============================================================ */
 
-void Display_WriteRightTemperature(int16_t temperature)
+void Display_WriteRightTemperature(int16_t temperature_deci_c)
 {
-    Display_WriteSignedTemperature(DISPLAY_RIGHT_DIGIT_1, temperature);
+    int32_t value = temperature_deci_c;
+    int16_t rounded_temperature;
+
+    if (value < 0)
+    {
+        rounded_temperature = (int16_t)(-(((-value) + 5) / 10));
+    }
+    else
+    {
+        rounded_temperature = (int16_t)((value + 5) / 10);
+    }
+
+    Display_WriteSignedTemperature(DISPLAY_RIGHT_DIGIT_1, rounded_temperature);
 }
 
-void Display_WriteLeftTemperature(int16_t temperature)
+void Display_WriteLeftTemperature(int16_t temperature_deci_c)
 {
-    Display_WriteSignedTemperature(DISPLAY_LEFT_DIGIT_1, temperature);
+    int32_t value = temperature_deci_c;
+    int16_t rounded_temperature;
+
+    if (value < 0)
+    {
+        rounded_temperature = (int16_t)(-(((-value) + 5) / 10));
+    }
+    else
+    {
+        rounded_temperature = (int16_t)((value + 5) / 10);
+    }
+
+    Display_WriteSignedTemperature(DISPLAY_LEFT_DIGIT_1, rounded_temperature);
 }
 
 
@@ -192,11 +216,11 @@ void Display_WriteLeftTemperature(int16_t temperature)
  * Write Both Temperatures
  * ============================================================ */
 
-void Display_WriteTemperatures(int16_t right_temperature,
-                               int16_t left_temperature)
+void Display_WriteTemperatures(int16_t right_temperature_deci_c,
+                               int16_t left_temperature_deci_c)
 {
-    Display_WriteRightTemperature(right_temperature);
-    Display_WriteLeftTemperature(left_temperature);
+    Display_WriteRightTemperature(right_temperature_deci_c);
+    Display_WriteLeftTemperature(left_temperature_deci_c);
 }
 
 
