@@ -22,13 +22,11 @@ static void Display_WriteSignedTemperature(uint8_t first_digit, int16_t temperat
     if (temperature < 0)
     {
         magnitude = (uint16_t)(-temperature);
-
         Display_WriteChar(first_digit, DISPLAY_CHAR_MINUS);
     }
     else
     {
         magnitude = (uint16_t)temperature;
-
         Display_WriteChar(first_digit, DISPLAY_CHAR_BLANK);
     }
 
@@ -187,6 +185,18 @@ void Display_WriteRightTemperature(int16_t temperature)
 void Display_WriteLeftTemperature(int16_t temperature)
 {
     Display_WriteSignedTemperature(DISPLAY_LEFT_DIGIT_1, temperature);
+}
+
+
+/* ============================================================
+ * Write Both Temperatures
+ * ============================================================ */
+
+void Display_WriteTemperatures(int16_t right_temperature,
+                               int16_t left_temperature)
+{
+    Display_WriteRightTemperature(right_temperature);
+    Display_WriteLeftTemperature(left_temperature);
 }
 
 
