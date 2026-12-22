@@ -1,4 +1,3 @@
-
 #ifndef DISPLAY_H
 #define DISPLAY_H
 
@@ -25,8 +24,9 @@
 #define DISPLAY_BRIGHTNESS_MIN        0U
 #define DISPLAY_BRIGHTNESS_MAX        7U
 
-
 #define DISPLAY_CHARACTER_COUNT       23U
+#define DISPLAY_CHAR_BLANK            10U
+#define DISPLAY_CHAR_MINUS            11U
 
 /* ============================================================
  * Public Functions
@@ -41,9 +41,13 @@ void Display_Update(void);
 /* Clear both sides */
 void Display_Clear(void);
 
-/* Write complete 3-digit number */
+/* Write complete 3-digit unsigned number */
 void Display_WriteRightNumber(uint16_t number);
 void Display_WriteLeftNumber(uint16_t number);
+
+/* Write signed temperature: -99 to 99 */
+void Display_WriteRightTemperature(int16_t temperature);
+void Display_WriteLeftTemperature(int16_t temperature);
 
 /* Write number to both sides */
 void Display_WriteNumbers(uint16_t right_number,
