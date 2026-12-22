@@ -51,17 +51,6 @@ static void Firmware_OnProtocolFrame(const uint8_t *frame, uint16_t frame_length
     (void)ProtocolCodec_OnFrame(frame, frame_length);
 }
 
-static uint16_t Firmware_NextDisplayNumber(uint16_t value)
-{
-    value++;
-
-    if (value > FIRMWARE_TEMP_DISPLAY_MAX)
-    {
-        value = FIRMWARE_TEMP_DISPLAY_MIN;
-    }
-
-    return value;
-}
 
 /* --------------------------------------------------------------------------
  * Public API
@@ -151,14 +140,14 @@ void Firmware_Loop(void)
 
     if (CapTouch_Short_Pressed_Single_Channel(FIRMWARE_TOUCH_CH_RIGHT_DISPLAY))
     {
-        right_number = Firmware_NextDisplayNumber(right_number);
-        Display_WriteRightNumber(right_number);
+        
+    
     }
 
     if (CapTouch_Short_Pressed_Single_Channel(FIRMWARE_TOUCH_CH_LEFT_DISPLAY))
     {
-        left_number = Firmware_NextDisplayNumber(left_number);
-        Display_WriteLeftNumber(left_number);
+    
+        
     }
 
     if(TimeCore_ContinousExpiredEvent(led_timer)){
