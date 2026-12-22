@@ -1,6 +1,6 @@
 #include "display.h"
 #include "tm1648a/tm1648a.h"
-#include "Parameters/display_parameters.h"
+#include "display_parameters.h"
 
 /* ============================================================
  * Private Functions
