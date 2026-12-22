@@ -76,7 +76,6 @@ void Firmware_Setup(void)
 {
     SystemClock_Init();
     GPIO_Init();
-
     UART_Driver_Init(
         COMM_UART_INSTANCE,
         UART_ENABLE,
@@ -165,7 +164,7 @@ void Firmware_Loop(void)
     if(TimeCore_ContinousExpiredEvent(led_timer)){
         // ProtocolControl_SetLoad3EvH1(true);
         Display_WriteNumbers(ProtocolStatus_GetCaS1DeciC(), ProtocolStatus_GetCaS2DeciC());
-        LOG_DEBUG(LOG_MODULE_SYSTEM,"FC: %d",ProtocolStatus_GetCaS1DeciC());
+        // LOG_DEBUG(LOG_MODULE_SYSTEM,"FC: %d",ProtocolStatus_GetCaS1DeciC());
     }
 
     Display_Update();
