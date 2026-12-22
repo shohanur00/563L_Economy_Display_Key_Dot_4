@@ -12,6 +12,7 @@
 #include "uart/uart_driver.h"
 #include "protocol/protocol.h"
 #include "protocol/protocol_control.h"
+#include "protocol/protocol_codec.h"
 
 /* --------------------------------------------------------------------------
  * Test UI configuration
@@ -48,14 +49,11 @@ static uint8_t led_timer;
 
 static void Firmware_OnProtocolFrame(const uint8_t *frame, uint16_t frame_length)
 {
-    (void)frame_length;
-
-    /*
-     * frame[0] = 0x5A, frame[3] = CMD. The Mainboard heartbeat is CMD 0x03
-     * (S->M, every 500 ms); decoding it is the next step.
-     */
+    /* frame[0] = 0x5A, frame[3] = CMD. Heartbeat = CMD 0x03 (S->M, 500 ms). */
     rx_last_cmd = frame[3];
     rx_frame_count++;
+
+    (void)ProtocolCodec_OnFrame(frame, frame_length);
 }
 
 static uint16_t Firmware_NextDisplayNumber(uint16_t value)
