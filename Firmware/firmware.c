@@ -96,7 +96,7 @@ void Firmware_Setup(void)
     Display_Init();
     CapTouch_Init();
 
-    Display_WriteNumbers(right_number, left_number);
+    // Display_WriteNumbers(ProtocolStatus_GetCaS1DeciC(), ProtocolStatus_GetCaS2DeciC());
 
     /*
      * Configure first (CMD 0x02): without it the Mainboard keeps the damper
@@ -141,7 +141,7 @@ void Firmware_Setup(void)
         }
     }
 
-    led_timer = TimeCore_CreateTimer(3000);
+    led_timer = TimeCore_CreateTimer(1000);
     TimeCore_StartTimer(led_timer);
 
 }
@@ -164,6 +164,7 @@ void Firmware_Loop(void)
 
     if(TimeCore_ContinousExpiredEvent(led_timer)){
         // ProtocolControl_SetLoad3EvH1(true);
+        LOG_DEBUG(LOG_MODULE_SYSTEM,"FC: %d",ProtocolStatus_GetCaS1DeciC());
     }
 
     Display_Update();
