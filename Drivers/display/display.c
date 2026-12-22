@@ -190,6 +190,9 @@ void Display_WriteRightTemperature(int16_t temperature_deci_c)
     int32_t value = temperature_deci_c;
     int16_t rounded_temperature;
 
+    /* Subtract the configured Fridge offset (Q8), converted to deci-Celsius. */
+    value -= (((int32_t)DISPLAY_FRIDGE_TEMP_OFFSET_Q8 * 10) / 256);
+
     /* Right side: Fridge temperature range. */
     if (value < ((int32_t)DISPLAY_FRIDGE_TEMP_MIN_C * 10))
     {
@@ -216,6 +219,9 @@ void Display_WriteLeftTemperature(int16_t temperature_deci_c)
 {
     int32_t value = temperature_deci_c;
     int16_t rounded_temperature;
+
+    /* Subtract the configured Freezer offset (Q8), converted to deci-Celsius. */
+    value -= (((int32_t)DISPLAY_FREEZER_TEMP_OFFSET_Q8 * 10) / 256);
 
     /* Left side: Freezer temperature range. */
     if (value < ((int32_t)DISPLAY_FREEZER_TEMP_MIN_C * 10))
