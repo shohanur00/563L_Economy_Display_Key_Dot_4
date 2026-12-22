@@ -32,7 +32,14 @@ static void Display_WriteSignedTemperature(uint8_t first_digit, int16_t temperat
 
     if (magnitude < 10U)
     {
-        Display_WriteChar((uint8_t)(first_digit + 1U), DISPLAY_CHAR_BLANK);
+        if (temperature < 0)
+        {
+            Display_WriteDigit((uint8_t)(first_digit + 1U), 0U);
+        }
+        else
+        {
+            Display_WriteChar((uint8_t)(first_digit + 1U), DISPLAY_CHAR_BLANK);
+        }
     }
     else
     {
