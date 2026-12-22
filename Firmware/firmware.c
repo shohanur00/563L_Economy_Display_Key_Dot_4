@@ -136,7 +136,7 @@ void Firmware_Setup(void)
             #ifdef DEBUG
                 LOG_INFO(LOG_MODULE_SYSTEM, "SetIO TX test rejected");
             #endif
-            
+
         }
     }
 

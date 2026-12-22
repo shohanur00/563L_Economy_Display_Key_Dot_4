@@ -253,7 +253,7 @@ else()
 
         Drivers/tm1648a/tm1648a.c
         Drivers/softserial/soft_serial.c
-        Drivers/display/display.c
+        Functional/display/display.c
         Drivers/captouch/captouch.c
         Drivers/captouch/captouch_hal.c
 
@@ -281,6 +281,7 @@ target_include_directories(${PROJECT_NAME} PRIVATE
 
     ${CMAKE_CURRENT_SOURCE_DIR}/App
     ${CMAKE_CURRENT_SOURCE_DIR}/Drivers
+    ${CMAKE_CURRENT_SOURCE_DIR}/Functional
     ${CMAKE_CURRENT_SOURCE_DIR}/BSP
 
 
