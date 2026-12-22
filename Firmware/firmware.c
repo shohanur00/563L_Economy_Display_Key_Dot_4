@@ -9,6 +9,7 @@
 #include <stdint.h>
 #include "captouch/captouch.h"
 #include "display/display.h"
+#include "touch_button/touch_button.h"
 #include "uart/uart_driver.h"
 #include "protocol/protocol.h"
 #include "protocol/protocol_control.h"
@@ -18,8 +19,6 @@
  * Test UI configuration
  * -------------------------------------------------------------------------- */
 
-#define FIRMWARE_TOUCH_CH_RIGHT_DISPLAY   2U   /* Right display number */
-#define FIRMWARE_TOUCH_CH_LEFT_DISPLAY    3U   /* Left display number  */
 
 /* Initial SetIO values sent to the Mainboard after start-up. */
 #define FIRMWARE_INIT_INVERTER_RPS       PROTOCOL_SETIO_INVERTER_RPS_MIN
@@ -78,6 +77,7 @@ void Firmware_Setup(void)
     LOG_Init();
     Display_Init();
     CapTouch_Init();
+    TouchButton_Init();
 
     // Display_WriteNumbers(ProtocolStatus_GetCaS1DeciC(), ProtocolStatus_GetCaS2DeciC());
 
@@ -138,16 +138,19 @@ void Firmware_Loop(void)
 {
     Protocol_Process();
 
-    if (CapTouch_Short_Pressed_Single_Channel(FIRMWARE_TOUCH_CH_RIGHT_DISPLAY))
-    {
-        
-    
-    }
+    TouchButton_Process();
 
-    if (CapTouch_Short_Pressed_Single_Channel(FIRMWARE_TOUCH_CH_LEFT_DISPLAY))
+    switch (TouchButton_GetEvent())
     {
-    
-        
+    case TOUCH_BUTTON_EVENT_SET_FREEZER:
+    case TOUCH_BUTTON_EVENT_DEFROST:
+    case TOUCH_BUTTON_EVENT_SET_FRIDGE:
+    case TOUCH_BUTTON_EVENT_DIAGNOSIS:
+    case TOUCH_BUTTON_EVENT_RESET:
+        /* Product actions are not implemented yet */
+        break;
+    default:
+        break;
     }
 
     if(TimeCore_ContinousExpiredEvent(led_timer)){
