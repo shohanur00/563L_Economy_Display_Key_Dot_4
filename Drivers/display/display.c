@@ -182,6 +182,31 @@ void Display_WriteRightTemperature(int16_t temperature)
     Display_WriteSignedTemperature(DISPLAY_RIGHT_DIGIT_1, temperature);
 }
 
+
+/* ============================================================
+ * Write Right Temperature from Deci-Degrees Celsius
+ *
+ * Rounds to the nearest whole degree. Half values are rounded
+ * away from zero (e.g. 26.5 -> 27, -2.5 -> -3).
+ * ============================================================ */
+
+void Display_WriteRightTemperatureDeciC(int16_t temperature_deci_c)
+{
+    int32_t value = temperature_deci_c;
+    int16_t rounded_temperature;
+
+    if (value < 0)
+    {
+        rounded_temperature = (int16_t)(-(((-value) + 5) / 10));
+    }
+    else
+    {
+        rounded_temperature = (int16_t)((value + 5) / 10);
+    }
+
+    Display_WriteRightTemperature(rounded_temperature);
+}
+
 void Display_WriteLeftTemperature(int16_t temperature)
 {
     Display_WriteSignedTemperature(DISPLAY_LEFT_DIGIT_1, temperature);
