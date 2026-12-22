@@ -18,9 +18,6 @@
  * Test UI configuration
  * -------------------------------------------------------------------------- */
 
-#define FIRMWARE_TEMP_DISPLAY_MIN        -500U
-#define FIRMWARE_TEMP_DISPLAY_MAX        500U
-
 #define FIRMWARE_TOUCH_CH_RIGHT_DISPLAY   2U   /* Right display number */
 #define FIRMWARE_TOUCH_CH_LEFT_DISPLAY    3U   /* Left display number  */
 
@@ -34,8 +31,6 @@
  * State
  * -------------------------------------------------------------------------- */
 
-static uint16_t right_number = FIRMWARE_TEMP_DISPLAY_MIN;
-static uint16_t left_number  = FIRMWARE_TEMP_DISPLAY_MIN;
 
 /* Updated by Firmware_OnProtocolFrame(); valid frames only (CheckSum + CRC16 ok). */
 static volatile uint32_t rx_frame_count;
@@ -132,11 +127,16 @@ void Firmware_Setup(void)
 
         if (Protocol_SendSetIO(&initial_set_io))
         {
-            LOG_INFO(LOG_MODULE_SYSTEM, "SetIO TX test sent");
+            #ifdef DEBUG
+                LOG_INFO(LOG_MODULE_SYSTEM, "SetIO TX test sent");
+            #endif
         }
         else
         {
-            LOG_INFO(LOG_MODULE_SYSTEM, "SetIO TX test rejected");
+            #ifdef DEBUG
+                LOG_INFO(LOG_MODULE_SYSTEM, "SetIO TX test rejected");
+            #endif
+            
         }
     }
 
