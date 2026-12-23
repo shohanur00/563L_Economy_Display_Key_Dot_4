@@ -31,22 +31,9 @@ static void Display_WriteSignedTemperature(uint8_t first_digit, int16_t temperat
         Display_WriteChar(first_digit, DISPLAY_CHAR_BLANK);
     }
 
-    if (magnitude < 10U)
-    {
-        if (temperature < 0)
-        {
-            Display_WriteDigit((uint8_t)(first_digit + 1U), 0U);
-        }
-        else
-        {
-            Display_WriteChar((uint8_t)(first_digit + 1U), DISPLAY_CHAR_BLANK);
-        }
-    }
-    else
-    {
-        Display_WriteDigit((uint8_t)(first_digit + 1U),
-                           (uint8_t)(magnitude / 10U));
-    }
+    /* Tens digit is always shown, so 1..9 appears as 01..09 */
+    Display_WriteDigit((uint8_t)(first_digit + 1U),
+                       (uint8_t)(magnitude / 10U));
 
     Display_WriteDigit((uint8_t)(first_digit + 2U),
                        (uint8_t)(magnitude % 10U));
@@ -182,6 +169,7 @@ void Display_WriteLeftNumber(uint16_t number)
  * Write Signed Temperature
  *
  * Negative values use the first digit as the minus sign.
+ * Values below 10 keep a leading zero (e.g. 05, -05).
  * Supported range: -99 to 99.
  * ============================================================ */
 
