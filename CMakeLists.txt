@@ -255,6 +255,7 @@ else()
         Drivers/softserial/soft_serial.c
         Functional/display/display.c
         Functional/touch_button/touch_button.c
+        Functional/door/door.c
         Drivers/captouch/captouch.c
         Drivers/captouch/captouch_hal.c
 

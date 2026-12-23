@@ -10,6 +10,7 @@
 #include "captouch/captouch.h"
 #include "display/display.h"
 #include "touch_button/touch_button.h"
+#include "door/door.h"
 #include "uart/uart_driver.h"
 #include "protocol/protocol.h"
 #include "protocol/protocol_control.h"
@@ -78,6 +79,7 @@ void Firmware_Setup(void)
     Display_Init();
     CapTouch_Init();
     TouchButton_Init();
+    Door_Init();
 
     // Display_WriteNumbers(ProtocolStatus_GetCaS1DeciC(), ProtocolStatus_GetCaS2DeciC());
 
@@ -105,7 +107,7 @@ void Firmware_Setup(void)
             .cof_duty         = FIRMWARE_INIT_COF_DUTY,
             .valve            = PROTOCOL_VALVE_OFF,
             .damper           = PROTOCOL_DAMPER_SINGLE_OPEN,
-            .load1            = (PROTOCOL_LOAD1_LED_CAL2 ),
+            .load1            = 0U,
             .load2            = 0U,
             .load3            = 0U,
             .beep_id          = PROTOCOL_BUZZER_ID_POWER_ON,
@@ -138,12 +140,16 @@ void Firmware_Loop(void)
 {
     Protocol_Process();
 
+    Door_Process();
     TouchButton_Process();
 
 
     if(TimeCore_ContinousExpiredEvent(led_timer)){
         // ProtocolControl_SetLoad3EvH1(true);
-        Display_WriteTemperatures(ProtocolStatus_GetCaS1DeciC(), ProtocolStatus_GetCaS2DeciC());
+        if (Door_IsAnyOpen())
+        {
+            Display_WriteTemperatures(ProtocolStatus_GetCaS1DeciC(), ProtocolStatus_GetCaS2DeciC());
+        }
         
         LOG_DEBUG(LOG_MODULE_SYSTEM,"Right: %d Left: %d",ProtocolStatus_IsDoS1(), ProtocolStatus_IsDoS2());
     }

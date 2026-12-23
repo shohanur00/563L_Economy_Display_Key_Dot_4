@@ -79,10 +79,8 @@ void TouchButton_Process(void)
     if (!fridge_touched)  { fridge_fired  = 0U; }
     if (!freezer_touched && !fridge_touched) { reset_fired = 0U; }
 
-    /* Both buttons held: Reset */
-    if (!reset_fired &&
-        TouchButton_IsHeld(TOUCH_BUTTON_CH_FREEZER) &&
-        TouchButton_IsHeld(TOUCH_BUTTON_CH_FRIDGE))
+    /* Both buttons touched together: Reset (no hold time) */
+    if (!reset_fired && freezer_touched && fridge_touched)
     {
         reset_fired = 1U;
         TouchButton_OnReset();

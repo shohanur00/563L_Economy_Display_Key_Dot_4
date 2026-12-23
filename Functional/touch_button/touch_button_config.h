@@ -12,7 +12,7 @@
  * Timing
  * ============================================================ */
 
-/* Hold time for Defrost, Diagnosis and Reset (ms) */
+/* Hold time for Defrost and Diagnosis (ms). Reset has no hold time. */
 #define TOUCH_BUTTON_LONG_PRESS_MS    3000U
 
 #endif /* TOUCH_BUTTON_CONFIG_H */

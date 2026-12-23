@@ -18,6 +18,9 @@ static bool ProtocolControl_Apply(const Protocol_SetIO_t *next_state)
     }
 
     protocol_control_state = *next_state;
+
+    /* The buzzer command is one-shot: later frames must not repeat it */
+    protocol_control_state.beep_id = PROTOCOL_BUZZER_ID_NONE;
     return true;
 }
 
@@ -77,6 +80,7 @@ bool ProtocolControl_Init(const Protocol_SetIO_t *initial_state)
     }
 
     protocol_control_state = *initial_state;
+    protocol_control_state.beep_id = PROTOCOL_BUZZER_ID_NONE;
     protocol_control_initialized = true;
     return true;
 }
