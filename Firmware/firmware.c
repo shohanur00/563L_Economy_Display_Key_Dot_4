@@ -144,7 +144,7 @@ void Firmware_Loop(void)
     if(TimeCore_ContinousExpiredEvent(led_timer)){
         // ProtocolControl_SetLoad3EvH1(true);
         Display_WriteTemperatures(ProtocolStatus_GetCaS1DeciC(), ProtocolStatus_GetCaS2DeciC());
-        // LOG_DEBUG(LOG_MODULE_SYSTEM,"FC: %d",ProtocolStatus_GetCaS1DeciC());
+        LOG_DEBUG(LOG_MODULE_SYSTEM,"Right: %d Left: %d",ProtocolStatus_GetCaS1DeciC(), ProtocolStatus_GetCaS2DeciC());
     }
 
     Display_Update();
