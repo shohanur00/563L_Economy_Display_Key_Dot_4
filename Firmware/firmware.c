@@ -108,7 +108,7 @@ void Firmware_Setup(void)
             .load1            = (PROTOCOL_LOAD1_LED_CAL2 ),
             .load2            = 0U,
             .load3            = 0U,
-            .beep_id          = PROTOCOL_BUZZER_ID_ONCE,
+            .beep_id          = PROTOCOL_BUZZER_ID_POWER_ON,
             .status_flags     = 0U
         };
 
@@ -144,7 +144,8 @@ void Firmware_Loop(void)
     if(TimeCore_ContinousExpiredEvent(led_timer)){
         // ProtocolControl_SetLoad3EvH1(true);
         Display_WriteTemperatures(ProtocolStatus_GetCaS1DeciC(), ProtocolStatus_GetCaS2DeciC());
-        LOG_DEBUG(LOG_MODULE_SYSTEM,"Right: %d Left: %d",ProtocolStatus_GetCaS1DeciC(), ProtocolStatus_GetCaS2DeciC());
+        
+        LOG_DEBUG(LOG_MODULE_SYSTEM,"Right: %d Left: %d",ProtocolStatus_IsDoS1(), ProtocolStatus_IsDoS2());
     }
 
     Display_Update();

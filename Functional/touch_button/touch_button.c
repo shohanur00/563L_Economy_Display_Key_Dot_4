@@ -2,6 +2,7 @@
 #include "touch_button.h"
 #include "touch_button_config.h"
 #include "captouch/captouch.h"
+#include "logger/frontend/logger.h"
 
 /* ============================================================
  * Actions (fill in the product behaviour here)
@@ -9,27 +10,27 @@
 
 static void TouchButton_OnSetFreezer(void)
 {
-    /* Add Set-Freezer action here */
+    LOG_INFO(LOG_MODULE_SYSTEM, "Set-Freezer pressed");
 }
 
 static void TouchButton_OnSetFridge(void)
 {
-    /* Add Set-Fridge action here */
+    LOG_INFO(LOG_MODULE_SYSTEM, "Set-Fridge pressed");
 }
 
 static void TouchButton_OnDefrost(void)
 {
-    /* Add Defrost action here */
+    LOG_INFO(LOG_MODULE_SYSTEM, "Defrost pressed");
 }
 
 static void TouchButton_OnDiagnosis(void)
 {
-    /* Add Diagnosis action here */
+    LOG_INFO(LOG_MODULE_SYSTEM, "Diagnosis pressed");
 }
 
 static void TouchButton_OnReset(void)
 {
-    /* Add Reset action here */
+    LOG_INFO(LOG_MODULE_SYSTEM, "Reset pressed");
 }
 
 /* ============================================================
