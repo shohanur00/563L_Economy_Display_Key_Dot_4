@@ -1,83 +1,59 @@
+#include <stdint.h>
 #include "touch_button.h"
 #include "touch_button_config.h"
 #include "captouch/captouch.h"
 
 /* ============================================================
+ * Actions (fill in the product behaviour here)
+ * ============================================================ */
+
+static void TouchButton_OnSetFreezer(void)
+{
+    /* Add Set-Freezer action here */
+}
+
+static void TouchButton_OnSetFridge(void)
+{
+    /* Add Set-Fridge action here */
+}
+
+static void TouchButton_OnDefrost(void)
+{
+    /* Add Defrost action here */
+}
+
+static void TouchButton_OnDiagnosis(void)
+{
+    /* Add Diagnosis action here */
+}
+
+static void TouchButton_OnReset(void)
+{
+    /* Add Reset action here */
+}
+
+/* ============================================================
  * Private Data
  * ============================================================ */
 
-static TouchButton_Event_t touch_button_event;
-static uint8_t             touch_button_freezer_latched;
-static uint8_t             touch_button_fridge_latched;
-static uint8_t             touch_button_reset_latched;
+/* Set once a 3 s hold fired, cleared when the button is released */
+static uint8_t freezer_fired;
+static uint8_t fridge_fired;
+static uint8_t reset_fired;
 
 /* ============================================================
  * Private Functions
  * ============================================================ */
 
-static void TouchButton_SetEvent(TouchButton_Event_t event)
+static uint8_t TouchButton_IsTouched(uint8_t channel)
 {
-    /* Reset always wins; other events never overwrite a pending one */
-    if ((touch_button_event == TOUCH_BUTTON_EVENT_NONE) ||
-        (event == TOUCH_BUTTON_EVENT_RESET))
-    {
-        touch_button_event = event;
-    }
+    return (CapTouch_Result_Get(channel) != 0U);
 }
 
 static uint8_t TouchButton_IsHeld(uint8_t channel)
 {
-    return (CapTouch_Result_Get(channel) != 0U) &&
+    return TouchButton_IsTouched(channel) &&
            (CapTouch_Touch_Duration_Get(channel) >= TOUCH_BUTTON_LONG_PRESS_MS);
-}
-
-static void TouchButton_ProcessReset(void)
-{
-    uint8_t freezer_touched = (CapTouch_Result_Get(TOUCH_BUTTON_CH_FREEZER) != 0U);
-    uint8_t fridge_touched  = (CapTouch_Result_Get(TOUCH_BUTTON_CH_FRIDGE) != 0U);
-
-    if (!freezer_touched && !fridge_touched)
-    {
-        touch_button_reset_latched = 0U;
-    }
-    else if (!touch_button_reset_latched &&
-             TouchButton_IsHeld(TOUCH_BUTTON_CH_FREEZER) &&
-             TouchButton_IsHeld(TOUCH_BUTTON_CH_FRIDGE))
-    {
-        touch_button_reset_latched = 1U;
-        TouchButton_SetEvent(TOUCH_BUTTON_EVENT_RESET);
-    }
-}
-
-static void TouchButton_ProcessLong(uint8_t channel,
-                                    uint8_t *latched,
-                                    TouchButton_Event_t event)
-{
-    if (CapTouch_Result_Get(channel) == 0U)
-    {
-        *latched = 0U;
-    }
-    else if (!(*latched) &&
-             (CapTouch_Multi_Touch_Latch_Flag_Get() == 0U) &&
-             TouchButton_IsHeld(channel))
-    {
-        *latched = 1U;
-        TouchButton_SetEvent(event);
-    }
-}
-
-static void TouchButton_ProcessShort(void)
-{
-    /* CapTouch suppresses short presses while a multi-touch is active */
-    if (CapTouch_Short_Pressed_Single_Channel(TOUCH_BUTTON_CH_FREEZER))
-    {
-        TouchButton_SetEvent(TOUCH_BUTTON_EVENT_SET_FREEZER);
-    }
-
-    if (CapTouch_Short_Pressed_Single_Channel(TOUCH_BUTTON_CH_FRIDGE))
-    {
-        TouchButton_SetEvent(TOUCH_BUTTON_EVENT_SET_FRIDGE);
-    }
 }
 
 /* ============================================================
@@ -86,28 +62,56 @@ static void TouchButton_ProcessShort(void)
 
 void TouchButton_Init(void)
 {
-    touch_button_event           = TOUCH_BUTTON_EVENT_NONE;
-    touch_button_freezer_latched = 0U;
-    touch_button_fridge_latched  = 0U;
-    touch_button_reset_latched   = 0U;
+    freezer_fired = 0U;
+    fridge_fired  = 0U;
+    reset_fired   = 0U;
 }
 
 void TouchButton_Process(void)
 {
-    TouchButton_ProcessReset();
-    TouchButton_ProcessLong(TOUCH_BUTTON_CH_FREEZER,
-                            &touch_button_freezer_latched,
-                            TOUCH_BUTTON_EVENT_DEFROST);
-    TouchButton_ProcessLong(TOUCH_BUTTON_CH_FRIDGE,
-                            &touch_button_fridge_latched,
-                            TOUCH_BUTTON_EVENT_DIAGNOSIS);
-    TouchButton_ProcessShort();
-}
+    uint8_t freezer_touched = TouchButton_IsTouched(TOUCH_BUTTON_CH_FREEZER);
+    uint8_t fridge_touched  = TouchButton_IsTouched(TOUCH_BUTTON_CH_FRIDGE);
+    uint8_t both_touched    = ((CapTouch_Multi_Touch_Latch_Flag_Get() != 0U));
 
-TouchButton_Event_t TouchButton_GetEvent(void)
-{
-    TouchButton_Event_t event = touch_button_event;
+    /* Re-arm when the buttons are released */
+    if (!freezer_touched) { freezer_fired = 0U; }
+    if (!fridge_touched)  { fridge_fired  = 0U; }
+    if (!freezer_touched && !fridge_touched) { reset_fired = 0U; }
 
-    touch_button_event = TOUCH_BUTTON_EVENT_NONE;
-    return event;
+    /* Both buttons held: Reset */
+    if (!reset_fired &&
+        TouchButton_IsHeld(TOUCH_BUTTON_CH_FREEZER) &&
+        TouchButton_IsHeld(TOUCH_BUTTON_CH_FRIDGE))
+    {
+        reset_fired = 1U;
+        TouchButton_OnReset();
+        return;
+    }
+
+    /* Single long press (ignored while two buttons are involved) */
+    if (!both_touched)
+    {
+        if (!freezer_fired && TouchButton_IsHeld(TOUCH_BUTTON_CH_FREEZER))
+        {
+            freezer_fired = 1U;
+            TouchButton_OnDefrost();
+        }
+
+        if (!fridge_fired && TouchButton_IsHeld(TOUCH_BUTTON_CH_FRIDGE))
+        {
+            fridge_fired = 1U;
+            TouchButton_OnDiagnosis();
+        }
+    }
+
+    /* Short press (CapTouch already suppresses it during multi-touch) */
+    if (CapTouch_Short_Pressed_Single_Channel(TOUCH_BUTTON_CH_FREEZER))
+    {
+        TouchButton_OnSetFreezer();
+    }
+
+    if (CapTouch_Short_Pressed_Single_Channel(TOUCH_BUTTON_CH_FRIDGE))
+    {
+        TouchButton_OnSetFridge();
+    }
 }

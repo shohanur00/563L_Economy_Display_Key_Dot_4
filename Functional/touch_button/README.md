@@ -21,7 +21,7 @@ Channel numbers and the hold time are in `touch_button_config.h`.
 
 ## Rules
 
-- Short presses come from `CapTouch_Short_Pressed_Single_Channel()`. CapTouch
+- Each event has a small `TouchButton_On...()` function in `touch_button.c`. Fill in the product behaviour there.
   suppresses them during and after a multi-touch.
 - The 3 s hold uses `CapTouch_Touch_Duration_Get()`. `CapTouch_Long_Pressed_*()`
   is not used (its threshold is 1800 ms), so it never consumes the events.
