@@ -312,27 +312,19 @@ void TimeCore_SetDurationForcefully(uint8_t timer_id, uint32_t duration_ms)
 
 
 void TimeCore_MainLoop(void)
-{   
-    if (TimeCore_HAL_GetUpdateFlag())
+{
+    static uint32_t last_tick;
+    uint32_t now   = TimeCore_HAL_GetTick();
+    uint32_t delta = now - last_tick;
+    last_tick = now;
+    if (delta == 0U) { return; }
+    for (uint8_t i = 0; i < TIMECORE_MAX_TIMERS; i++)
     {
-        // Clear the update flag
-        TimeCore_HAL_ClearUpdateFlag();
-        for (uint8_t i = 0; i < TIMECORE_MAX_TIMERS; i++)
+        if (timers[i].state == TIMECORE_TIMER_RUNNING)
         {
-            if (timers[i].state == TIMECORE_TIMER_RUNNING)
-            {
-                if (timers[i].remaining_ms > 0U && timers[i].remaining_ms <= timers[i].period_ms)
-                {
-                    timers[i].remaining_ms--;
-                }
-            }
+            timers[i].remaining_ms = (timers[i].remaining_ms > delta) ? (timers[i].remaining_ms - delta) : 0U;
         }
-        // Perform time-based tasks here
-        // For example, you can call a function to handle periodic events
-        // or update timers, etc.
     }
-    // This function can be used to handle any time-based tasks if needed.
-    // Currently, it does not perform any operations.
 }
 
 
