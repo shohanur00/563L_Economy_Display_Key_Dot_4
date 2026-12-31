@@ -1,339 +1,262 @@
 #include "protocol_codec.h"
-
-#include "protocol_parser.h"
 #include "protocol_commands.h"
 
-static Protocol_Heartbeat_t protocol_status;
-static bool                 protocol_status_valid;
-static uint32_t             protocol_heartbeat_count;
+static Protocol_SyncData_t  sync_data;
+static bool                 sync_valid;
+static uint32_t             sync_count;
 
-/* --------------------------------------------------------------------------
- * Big Endian helpers
- * ------------------------------------------------------------------------ */
+static Protocol_QueryData_t query_data[PROTOCOL_QUERY_CABINET_COUNT];
+static bool                 query_valid[PROTOCOL_QUERY_CABINET_COUNT];
 
-static uint16_t ProtocolCodec_GetU16(const uint8_t *p)
+/* ============================================================
+ * Helpers
+ * ============================================================ */
+
+static int16_t Codec_GetS16BE(const uint8_t *p)
 {
-    return (uint16_t)(((uint16_t)p[0] << 8U) | (uint16_t)p[1]);
+    return (int16_t)(((uint16_t)p[0] << 8U) | p[1]);
 }
 
-static uint32_t ProtocolCodec_GetU32(const uint8_t *p)
+static uint32_t Codec_GetU32BE(const uint8_t *p)
 {
-    return ((uint32_t)p[0] << 24U) |
-           ((uint32_t)p[1] << 16U) |
-           ((uint32_t)p[2] << 8U)  |
-            (uint32_t)p[3];
-}
-
-/* --------------------------------------------------------------------------
- * Decoding
- * ------------------------------------------------------------------------ */
-
-bool ProtocolCodec_DecodeHeartbeat(
-    const uint8_t        *frame,
-    uint16_t              frame_length,
-    Protocol_Heartbeat_t *out
-)
-{
-    if ((frame == 0) || (out == 0))
-    {
-        return false;
-    }
-
-    if ((frame_length != PROTOCOL_HEARTBEAT_FRAME_LENGTH) ||
-        (frame[0] != PROTOCOL_HEADER_SLAVE_TO_MASTER) ||
-        (frame[1] != PROTOCOL_HEARTBEAT_FRAME_LENGTH) ||
-        (frame[3] != PROTOCOL_CMD_SET_IO))   /* heartbeat uses CMD 0x03 */
-    {
-        return false;
-    }
-
-    out->cas2_q8 = (int16_t)ProtocolCodec_GetU16(&frame[4]);
-    out->cas3_q8 = (int16_t)ProtocolCodec_GetU16(&frame[6]);
-    out->des2_q8 = (int16_t)ProtocolCodec_GetU16(&frame[8]);
-    out->ams_q8  = (int16_t)ProtocolCodec_GetU16(&frame[10]);
-    out->cas1_q8 = (int16_t)ProtocolCodec_GetU16(&frame[12]);
-    out->des1_q8 = (int16_t)ProtocolCodec_GetU16(&frame[14]);
-
-    /* Byte16..17 unused. */
-    out->gpio_in             = ProtocolCodec_GetU16(&frame[18]);
-    out->display_config_flag = frame[20];
-
-    out->inverter_freq_ave      = frame[21];
-    out->inverter_freq          = frame[22];
-    out->inverter_board_type    = frame[23];
-    out->inverter_comp_type     = frame[24];
-    out->inverter_command_speed = ProtocolCodec_GetU16(&frame[25]);
-    out->inverter_real_speed    = ProtocolCodec_GetU16(&frame[27]);
-    out->inverter_power         = ProtocolCodec_GetU16(&frame[29]);
-    out->inverter_voltage       = ProtocolCodec_GetU16(&frame[31]);
-    out->inverter_error_type    = ProtocolCodec_GetU32(&frame[33]);
-    out->inverter_version       = ProtocolCodec_GetU32(&frame[37]);
-    out->inverter_fct_status_flag       = frame[41];
-    out->inverter_fct_status_flag_ever  = frame[42];
-    out->inverter_fct_status_clear_cnt  = frame[43];
-    out->inverter_swdio_short_fault_cnt = frame[44];
-
-    out->power_meter_current    = ProtocolCodec_GetU16(&frame[45]);
-    out->power_meter_f_current  = ProtocolCodec_GetU16(&frame[47]);
-    out->power_meter_voltage    = ProtocolCodec_GetU16(&frame[49]);
-    out->power_meter_power      = ProtocolCodec_GetU16(&frame[51]);
-    out->power_meter_energy_kwh = ProtocolCodec_GetU16(&frame[53]);
-    out->power_meter_freq       = ProtocolCodec_GetU16(&frame[55]);
-
-    return true;
-}
-
-bool ProtocolCodec_OnFrame(const uint8_t *frame, uint16_t frame_length)
-{
-    Protocol_Heartbeat_t decoded;
-
-    if (!ProtocolCodec_DecodeHeartbeat(frame, frame_length, &decoded))
-    {
-        return false;
-    }
-
-    protocol_status = decoded;
-    protocol_status_valid = true;
-    protocol_heartbeat_count++;
-    return true;
-}
-
-bool ProtocolStatus_GetSnapshot(Protocol_Heartbeat_t *out)
-{
-    if ((out == 0) || !protocol_status_valid)
-    {
-        return false;
-    }
-
-    *out = protocol_status;
-    return true;
-}
-
-bool ProtocolStatus_IsValid(void)
-{
-    return protocol_status_valid;
-}
-
-uint32_t ProtocolStatus_GetHeartbeatCount(void)
-{
-    return protocol_heartbeat_count;
+    return ((uint32_t)p[0] << 24U) | ((uint32_t)p[1] << 16U) |
+           ((uint32_t)p[2] << 8U)  |  (uint32_t)p[3];
 }
 
 int16_t ProtocolCodec_Q8ToDeciC(int16_t q8)
 {
-    return (int16_t)(((int32_t)q8 * 10) / 256);
+    int32_t scaled = (int32_t)q8 * 10;
+
+    /* round half away from zero */
+    scaled += (scaled >= 0) ? 128 : -128;
+    return (int16_t)(scaled / 256);
 }
 
-/* --------------------------------------------------------------------------
- * Getters. Before the first heartbeat every getter returns 0 / false.
- * ------------------------------------------------------------------------ */
+/* ============================================================
+ * Decoders
+ * ============================================================ */
 
-int16_t ProtocolStatus_GetCaS1Q8(void)
+bool ProtocolCodec_DecodeSync(const uint8_t *frame, uint16_t frame_length,
+                              Protocol_SyncData_t *out)
 {
-    return protocol_status.cas1_q8;
+    if ((frame == 0) || (out == 0) ||
+        (frame_length != PROTOCOL_LEN_SYNC_RESP) ||
+        ((frame[3] != PROTOCOL_PKT_SYNC) && (frame[3] != PROTOCOL_PKT_COMMAND)))
+    {
+        return false;
+    }
+
+    out->fc_set_index      = frame[4];
+    out->rc_set_index      = frame[5];
+    out->fc_temp_q8        = Codec_GetS16BE(&frame[6]);
+    out->rc_temp_q8        = Codec_GetS16BE(&frame[8]);
+    out->df_temp_q8        = Codec_GetS16BE(&frame[10]);
+    out->ams_temp_q8       = Codec_GetS16BE(&frame[12]);
+    out->door_status       = frame[14];
+    out->defrost_status    = frame[15];
+    out->system_reset      = frame[16];
+    out->self_diag         = frame[17];
+    out->self_diag_seconds = frame[18];
+    out->ins               = frame[19];
+    out->periph_fan_error  = frame[20];
+    out->periph_ntc_error  = frame[21];
+    out->production_mode   = frame[22];
+    out->comm_error        = frame[23];
+    out->system_state      = frame[24];
+    out->packet_count      = frame[25];
+    out->cb_firmware_crc   = Codec_GetU32BE(&frame[26]);
+    out->cb_parameter_crc  = (uint16_t)Codec_GetS16BE(&frame[30]);
+
+    return true;
 }
 
-int16_t ProtocolStatus_GetCaS1DeciC(void)
+bool ProtocolCodec_DecodeQuery(const uint8_t *frame, uint16_t frame_length,
+                               Protocol_QueryData_t *out)
 {
-    return ProtocolCodec_Q8ToDeciC(protocol_status.cas1_q8);
+    uint8_t i;
+
+    if ((frame == 0) || (out == 0) ||
+        (frame_length != PROTOCOL_LEN_QUERY_RESP) ||
+        (frame[3] != PROTOCOL_PKT_QUERY) ||
+        (frame[4] > PROTOCOL_QUERY_ARRAY_MAX))
+    {
+        return false;
+    }
+
+    out->array_len = frame[4];
+
+    for (i = 0U; i < PROTOCOL_QUERY_ARRAY_MAX; i++)
+    {
+        out->value_q8[i] = Codec_GetS16BE(&frame[5U + (2U * i)]);
+    }
+
+    return true;
 }
 
-int16_t ProtocolStatus_GetCaS2Q8(void)
+/* ============================================================
+ * Store
+ * ============================================================ */
+
+void ProtocolCodec_Init(void)
 {
-    return protocol_status.cas2_q8;
+    uint8_t i;
+
+    sync_valid = false;
+    sync_count = 0U;
+    sync_data  = (Protocol_SyncData_t){0};
+
+    for (i = 0U; i < PROTOCOL_QUERY_CABINET_COUNT; i++)
+    {
+        query_valid[i] = false;
+        query_data[i]  = (Protocol_QueryData_t){0};
+    }
 }
 
-int16_t ProtocolStatus_GetCaS2DeciC(void)
+void ProtocolCodec_StoreSync(const Protocol_SyncData_t *data)
 {
-    return ProtocolCodec_Q8ToDeciC(protocol_status.cas2_q8);
+    if (data == 0)
+    {
+        return;
+    }
+
+    sync_data  = *data;
+    sync_valid = true;
+    sync_count++;
 }
 
-int16_t ProtocolStatus_GetCaS3Q8(void)
+void ProtocolCodec_StoreQuery(uint8_t cabinet, const Protocol_QueryData_t *data)
 {
-    return protocol_status.cas3_q8;
+    if ((data == 0) || (cabinet >= PROTOCOL_QUERY_CABINET_COUNT))
+    {
+        return;
+    }
+
+    query_data[cabinet]  = *data;
+    query_valid[cabinet] = true;
 }
 
-int16_t ProtocolStatus_GetCaS3DeciC(void)
+/* ============================================================
+ * Sync status
+ * ============================================================ */
+
+bool     ProtocolStatus_IsValid(void)      { return sync_valid; }
+uint32_t ProtocolStatus_GetSyncCount(void) { return sync_count; }
+
+bool ProtocolStatus_GetSnapshot(Protocol_SyncData_t *out)
 {
-    return ProtocolCodec_Q8ToDeciC(protocol_status.cas3_q8);
+    if ((out == 0) || !sync_valid)
+    {
+        return false;
+    }
+
+    *out = sync_data;
+    return true;
 }
 
-int16_t ProtocolStatus_GetDeS1Q8(void)
+uint8_t ProtocolStatus_GetFreezerSetIndex(void) { return sync_data.fc_set_index; }
+uint8_t ProtocolStatus_GetFridgeSetIndex(void)  { return sync_data.rc_set_index; }
+
+int16_t ProtocolStatus_GetCaS1Q8(void) { return sync_data.fc_temp_q8; }
+int16_t ProtocolStatus_GetCaS2Q8(void) { return sync_data.rc_temp_q8; }
+int16_t ProtocolStatus_GetDeS1Q8(void) { return sync_data.df_temp_q8; }
+int16_t ProtocolStatus_GetAmSQ8(void)  { return sync_data.ams_temp_q8; }
+
+int16_t ProtocolStatus_GetCaS1DeciC(void) { return ProtocolCodec_Q8ToDeciC(sync_data.fc_temp_q8); }
+int16_t ProtocolStatus_GetCaS2DeciC(void) { return ProtocolCodec_Q8ToDeciC(sync_data.rc_temp_q8); }
+int16_t ProtocolStatus_GetDeS1DeciC(void) { return ProtocolCodec_Q8ToDeciC(sync_data.df_temp_q8); }
+int16_t ProtocolStatus_GetAmSDeciC(void)  { return ProtocolCodec_Q8ToDeciC(sync_data.ams_temp_q8); }
+
+bool ProtocolStatus_IsDoS1(void) { return ((sync_data.door_status & PROTOCOL_DOOR_DOS1) != 0U); }
+bool ProtocolStatus_IsDoS2(void) { return ((sync_data.door_status & PROTOCOL_DOOR_DOS2) != 0U); }
+
+uint8_t ProtocolStatus_GetDefrostStatus(void) { return sync_data.defrost_status; }
+bool ProtocolStatus_IsManualDefrost(void)
 {
-    return protocol_status.des1_q8;
+    return ((sync_data.defrost_status & PROTOCOL_DEFROST_MANUAL) != 0U);
+}
+bool ProtocolStatus_IsAbnormalDefrost(void)
+{
+    return ((sync_data.defrost_status & PROTOCOL_DEFROST_ABNORMAL) != 0U);
+}
+bool ProtocolStatus_IsNormalDefrost(void)
+{
+    return ((sync_data.defrost_status &
+             (PROTOCOL_DEFROST_PULLDOWN_AUTO | PROTOCOL_DEFROST_SURVIVAL)) != 0U);
+}
+bool ProtocolStatus_IsAnyDefrost(void)
+{
+    return ((sync_data.defrost_status & 0x0FU) != 0U);
 }
 
-int16_t ProtocolStatus_GetDeS1DeciC(void)
+bool ProtocolStatus_IsSelfDiagnosisActive(void)
 {
-    return ProtocolCodec_Q8ToDeciC(protocol_status.des1_q8);
+    return ((sync_data.self_diag & PROTOCOL_SELFDIAG_TRIGGERED) != 0U);
+}
+uint8_t ProtocolStatus_GetSelfDiagnosisTest(void)
+{
+    return (uint8_t)(sync_data.self_diag >> PROTOCOL_SELFDIAG_INDEX_SHIFT);
+}
+uint8_t ProtocolStatus_GetSelfDiagnosisSeconds(void) { return sync_data.self_diag_seconds; }
+
+bool    ProtocolStatus_IsProductionMode(void)
+{
+    return ((sync_data.production_mode & PROTOCOL_PRODUCTION_MODE_ON) != 0U);
+}
+bool    ProtocolStatus_IsCommError(void)           { return (sync_data.comm_error != 0U); }
+uint8_t ProtocolStatus_GetSystemState(void)        { return sync_data.system_state; }
+uint8_t ProtocolStatus_GetInverterSpeed(void)      { return sync_data.ins; }
+uint8_t ProtocolStatus_GetPacketCount(void)        { return sync_data.packet_count; }
+bool    ProtocolStatus_IsSystemResetTriggered(void){ return (sync_data.system_reset != 0U); }
+
+uint8_t ProtocolStatus_GetFanErrorBits(void) { return sync_data.periph_fan_error; }
+uint8_t ProtocolStatus_GetNtcErrorBits(void) { return sync_data.periph_ntc_error; }
+
+bool ProtocolStatus_IsEvF1Fault(void)
+{
+    return ((sync_data.periph_fan_error & PROTOCOL_PERIPH_FAN_EVF1) != 0U);
+}
+bool ProtocolStatus_IsCaS1Error(void)
+{
+    return ((sync_data.periph_ntc_error & PROTOCOL_PERIPH_NTC_CAS1) != 0U);
+}
+bool ProtocolStatus_IsCaS2Error(void)
+{
+    return ((sync_data.periph_ntc_error & PROTOCOL_PERIPH_NTC_CAS2) != 0U);
+}
+bool ProtocolStatus_IsDeS1Error(void)
+{
+    return ((sync_data.periph_ntc_error & PROTOCOL_PERIPH_NTC_DES1) != 0U);
+}
+bool ProtocolStatus_IsAmSError(void)
+{
+    return ((sync_data.periph_ntc_error & PROTOCOL_PERIPH_NTC_AMS) != 0U);
 }
 
-int16_t ProtocolStatus_GetDeS2Q8(void)
+uint32_t ProtocolStatus_GetCbFirmwareCrc(void)  { return sync_data.cb_firmware_crc; }
+uint16_t ProtocolStatus_GetCbParameterCrc(void) { return sync_data.cb_parameter_crc; }
+
+/* ============================================================
+ * Query status
+ * ============================================================ */
+
+bool ProtocolQuery_IsReady(uint8_t cabinet)
 {
-    return protocol_status.des2_q8;
+    return (cabinet < PROTOCOL_QUERY_CABINET_COUNT) && query_valid[cabinet];
 }
 
-int16_t ProtocolStatus_GetDeS2DeciC(void)
+uint8_t ProtocolQuery_GetArrayLen(uint8_t cabinet)
 {
-    return ProtocolCodec_Q8ToDeciC(protocol_status.des2_q8);
+    return ProtocolQuery_IsReady(cabinet) ? query_data[cabinet].array_len : 0U;
 }
 
-int16_t ProtocolStatus_GetAmSQ8(void)
+bool ProtocolQuery_GetValueQ8(uint8_t cabinet, uint8_t index, int16_t *q8)
 {
-    return protocol_status.ams_q8;
-}
+    if ((q8 == 0) || !ProtocolQuery_IsReady(cabinet) ||
+        (index >= query_data[cabinet].array_len))
+    {
+        return false;
+    }
 
-int16_t ProtocolStatus_GetAmSDeciC(void)
-{
-    return ProtocolCodec_Q8ToDeciC(protocol_status.ams_q8);
-}
-
-bool ProtocolStatus_IsCondenserFanFault(void)
-{
-    return (protocol_status.gpio_in & PROTOCOL_GPIO_IN_FAN_CONDENSER_FAULT) != 0U;
-}
-
-bool ProtocolStatus_IsDisplayComError(void)
-{
-    return (protocol_status.gpio_in & PROTOCOL_GPIO_IN_DISPLAY_COM_ERROR) != 0U;
-}
-
-bool ProtocolStatus_IsInverterComError(void)
-{
-    return (protocol_status.gpio_in & PROTOCOL_GPIO_IN_INVERTER_COM_ERROR) != 0U;
-}
-
-bool ProtocolStatus_IsOvpFault(void)
-{
-    return (protocol_status.gpio_in & PROTOCOL_GPIO_IN_OVP_FAULT) != 0U;
-}
-
-bool ProtocolStatus_IsFridgeFanFault(void)
-{
-    return (protocol_status.gpio_in & PROTOCOL_GPIO_IN_FAN_FRIDGE_FAULT) != 0U;
-}
-
-bool ProtocolStatus_IsFreezerFanFault(void)
-{
-    return (protocol_status.gpio_in & PROTOCOL_GPIO_IN_FAN_FREEZER_FAULT) != 0U;
-}
-
-bool ProtocolStatus_IsDoS1(void)
-{
-    return (protocol_status.gpio_in & PROTOCOL_GPIO_IN_DOS1) != 0U;
-}
-
-bool ProtocolStatus_IsDoS2(void)
-{
-    return (protocol_status.gpio_in & PROTOCOL_GPIO_IN_DOS2) != 0U;
-}
-
-uint8_t ProtocolStatus_GetInverterFreqAve(void)
-{
-    return protocol_status.inverter_freq_ave;
-}
-
-uint8_t ProtocolStatus_GetInverterFreq(void)
-{
-    return protocol_status.inverter_freq;
-}
-
-uint8_t ProtocolStatus_GetInverterBoardType(void)
-{
-    return protocol_status.inverter_board_type;
-}
-
-uint8_t ProtocolStatus_GetInverterCompType(void)
-{
-    return protocol_status.inverter_comp_type;
-}
-
-uint8_t ProtocolStatus_GetInverterFctStatusFlag(void)
-{
-    return protocol_status.inverter_fct_status_flag;
-}
-
-uint8_t ProtocolStatus_GetInverterFctStatusFlagEver(void)
-{
-    return protocol_status.inverter_fct_status_flag_ever;
-}
-
-uint8_t ProtocolStatus_GetInverterFctStatusClearCnt(void)
-{
-    return protocol_status.inverter_fct_status_clear_cnt;
-}
-
-uint8_t ProtocolStatus_GetInverterSwdioShortFaultCnt(void)
-{
-    return protocol_status.inverter_swdio_short_fault_cnt;
-}
-
-uint8_t ProtocolStatus_GetDisplayConfigFlag(void)
-{
-    return protocol_status.display_config_flag;
-}
-
-uint16_t ProtocolStatus_GetInverterCommandSpeed(void)
-{
-    return protocol_status.inverter_command_speed;
-}
-
-uint16_t ProtocolStatus_GetInverterRealSpeed(void)
-{
-    return protocol_status.inverter_real_speed;
-}
-
-uint16_t ProtocolStatus_GetInverterPower(void)
-{
-    return protocol_status.inverter_power;
-}
-
-uint16_t ProtocolStatus_GetInverterVoltage(void)
-{
-    return protocol_status.inverter_voltage;
-}
-
-uint16_t ProtocolStatus_GetPowerMeterCurrent(void)
-{
-    return protocol_status.power_meter_current;
-}
-
-uint16_t ProtocolStatus_GetPowerMeterFCurrent(void)
-{
-    return protocol_status.power_meter_f_current;
-}
-
-uint16_t ProtocolStatus_GetPowerMeterVoltage(void)
-{
-    return protocol_status.power_meter_voltage;
-}
-
-uint16_t ProtocolStatus_GetPowerMeterPower(void)
-{
-    return protocol_status.power_meter_power;
-}
-
-uint16_t ProtocolStatus_GetPowerMeterEnergyKwh(void)
-{
-    return protocol_status.power_meter_energy_kwh;
-}
-
-uint16_t ProtocolStatus_GetPowerMeterFreq(void)
-{
-    return protocol_status.power_meter_freq;
-}
-
-uint16_t ProtocolStatus_GetGpioIn(void)
-{
-    return protocol_status.gpio_in;
-}
-
-uint32_t ProtocolStatus_GetInverterErrorType(void)
-{
-    return protocol_status.inverter_error_type;
-}
-
-uint32_t ProtocolStatus_GetInverterVersion(void)
-{
-    return protocol_status.inverter_version;
+    *q8 = query_data[cabinet].value_q8[index];
+    return true;
 }

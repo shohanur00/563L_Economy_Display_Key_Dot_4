@@ -1,23 +1,22 @@
 #ifndef DOOR_PARAMETERS_H
 #define DOOR_PARAMETERS_H
 
+#include "protocol/protocol_commands.h"
+
 /* ============================================================
- * Door-Switch Parameters (PL3-P1.2 manual)
+ * Door parameters
+ * The Control Board owns the Cabinet LEDs and the Door-Open alarm
+ * (dS1..dS4). This board only needs to know when the Fridge door is open.
  * ============================================================ */
 
-/* dS1: value of ProtocolStatus_IsDoSx() that means "door open" */
-#define DOOR_SWITCH_OPEN_LEVEL        1U
-
-/* dS2: delay before the Door-Open alarm starts (s) */
-#define DOOR_ALARM_START_DELAY_S      90U
-
-/* dS3: Cycle-ON duration of the alarm (s) */
-#define DOOR_ALARM_ON_S               3U
-
-/* dS4: Cycle-OFF duration of the alarm (s) */
-#define DOOR_ALARM_OFF_S              57U
-
-/* Buzzer pattern played once per alarm cycle */
-#define DOOR_ALARM_BUZZER_ID          PROTOCOL_BUZZER_ID_THRICE
+/*
+ * Door_Status bit that is the Fridge door (CaL2 / display on).
+ * UNVERIFIED: the manual contradicts itself.
+ *   page 1  : Freezer door = DoS1, Fridge door = DoS2
+ *   page 11 : Fridge door = DoS1, Freezer door = "DoS4" (does not exist)
+ * Open the Fridge door and check which bit of Door_Status changes, then set
+ * this to PROTOCOL_DOOR_DOS1 or PROTOCOL_DOOR_DOS2.
+ */
+#define DOOR_FRIDGE_STATUS_MASK       PROTOCOL_DOOR_DOS1
 
 #endif /* DOOR_PARAMETERS_H */

@@ -1,3 +1,17 @@
+/**
+ * @file    protocol_control.h
+ * @brief   Master side of the Display <-> Control Board link.
+ *
+ * Sends Sync every PROTOCOL_SYNC_PERIOD_MS, Query for each cabinet until its
+ * set-temperature array is received, and Command when the application asks
+ * for one. One request is in flight at a time; every reply is matched by
+ * packet type. A Command is retransmitted if no reply arrives.
+ *
+ * Usage (main loop):
+ *     Protocol_Process();          // UART -> frames -> ProtocolControl_OnFrame
+ *     ProtocolControl_Process();   // decides what to transmit next
+ */
+
 #ifndef PROTOCOL_CONTROL_H
 #define PROTOCOL_CONTROL_H
 
@@ -10,43 +24,39 @@
 extern "C" {
 #endif
 
-/*
- * Initialize the cached SetIO state.
- * The supplied state should represent the outputs/configuration that must
- * remain unchanged when an individual control function sends a new packet.
- * This function does not transmit a packet.
- */
-bool ProtocolControl_Init(const Protocol_SetIO_t *initial_state);
+#define PROTOCOL_SYNC_PERIOD_MS       1000U   /* workbook: Master sends Sync every 1 s */
+#define PROTOCOL_REPLY_TIMEOUT_MS     300U    /* 34 bytes @ 9600 baud take ~36 ms */
+#define PROTOCOL_QUERY_RETRY_MS       1000U
+#define PROTOCOL_COMMAND_MAX_TRIES    3U
+/* Display-side assumption (not in the workbook): link is "alive" if a reply came within this time */
+#define PROTOCOL_LINK_TIMEOUT_MS      5000U
 
-bool ProtocolControl_GetState(Protocol_SetIO_t *state);
+typedef struct
+{
+    uint32_t tx_count;        /* frames sent (retries included) */
+    uint32_t rx_count;        /* replies accepted */
+    uint32_t timeout_count;   /* requests that got no reply */
+    uint32_t command_dropped; /* Commands given up after all retries */
+} ProtocolControl_Stats_t;
 
-bool ProtocolControl_SetInverterPwmRps(uint8_t rps);
-bool ProtocolControl_SetEvf2Duty(uint8_t duty);
-bool ProtocolControl_SetEvf1Duty(uint8_t duty);
-bool ProtocolControl_SetCofDuty(uint8_t duty);
+void ProtocolControl_Init(void);
 
-bool ProtocolControl_SetValve(Protocol_ValveMode_t mode);
-bool ProtocolControl_SetDamper(Protocol_DamperMode_t mode);
+/* Register with Protocol_SetFrameHandler() */
+void ProtocolControl_OnFrame(const uint8_t *frame, uint16_t frame_length);
+
+void ProtocolControl_Process(void);
+
+/* ---- Commands (queued; sent as soon as the link is idle) ---- */
+bool ProtocolControl_SetFridgeIndex(uint8_t index);
+bool ProtocolControl_SetFreezerIndex(uint8_t index);
+bool ProtocolControl_SetManualDefrost(uint8_t action);   /* PROTOCOL_ACTION_START / STOP */
+bool ProtocolControl_SetSelfDiagnosis(uint8_t action);   /* PROTOCOL_ACTION_START / STOP */
+bool ProtocolControl_SendSystemReset(void);
 bool ProtocolControl_SetBuzzer(Protocol_BuzzerID_t id);
-bool ProtocolControl_SetStatusFlags(uint8_t flags);
 
-/* Raw Load byte access. Load2 is currently reserved in the supplied table. */
-bool ProtocolControl_SetLoad1(uint8_t value);
-bool ProtocolControl_SetLoad2(uint8_t value);
-bool ProtocolControl_SetLoad3(uint8_t value);
-
-/* Load1 named outputs. */
-bool ProtocolControl_SetLoad1LedCal2(bool enabled);
-bool ProtocolControl_SetLoad1LedCal1(bool enabled);
-
-/* Load2 currently has no named outputs in the supplied protocol table. */
-
-/* Load3 named outputs. */
-bool ProtocolControl_SetLoad3DoorH(bool enabled);
-bool ProtocolControl_SetLoad3DaH(bool enabled);
-bool ProtocolControl_SetLoad3EvH1(bool enabled);
-bool ProtocolControl_SetLoad3ValveHeater(bool enabled);
-bool ProtocolControl_SetLoad3UvL(bool enabled);
+bool ProtocolControl_IsCommandPending(void);             /* queued or in flight */
+bool ProtocolControl_IsLinkAlive(void);
+void ProtocolControl_GetStats(ProtocolControl_Stats_t *out);
 
 #ifdef __cplusplus
 }

@@ -21,36 +21,12 @@
  * -------------------------------------------------------------------------- */
 
 
-/* Initial SetIO values sent to the Mainboard after start-up. */
-#define FIRMWARE_INIT_INVERTER_RPS       PROTOCOL_SETIO_INVERTER_RPS_MIN
-#define FIRMWARE_INIT_EVF2_DUTY          0U
-#define FIRMWARE_INIT_EVF1_DUTY          25U
-#define FIRMWARE_INIT_COF_DUTY           25U
-
 /* --------------------------------------------------------------------------
  * State
  * -------------------------------------------------------------------------- */
 
 
-/* Updated by Firmware_OnProtocolFrame(); valid frames only (CheckSum + CRC16 ok). */
-static volatile uint32_t rx_frame_count;
-static volatile uint8_t  rx_last_cmd;
-
 static uint8_t led_timer;
-
-/* --------------------------------------------------------------------------
- * Helpers
- * -------------------------------------------------------------------------- */
-
-static void Firmware_OnProtocolFrame(const uint8_t *frame, uint16_t frame_length)
-{
-    /* frame[0] = 0x5A, frame[3] = CMD. Heartbeat = CMD 0x03 (S->M, 500 ms). */
-    rx_last_cmd = frame[3];
-    rx_frame_count++;
-
-    (void)ProtocolCodec_OnFrame(frame, frame_length);
-}
-
 
 /* --------------------------------------------------------------------------
  * Public API
@@ -71,65 +47,16 @@ void Firmware_Setup(void)
 
     UART_Driver_Rx_Interrupt_Enable(COMM_UART_INSTANCE);
 
-    Protocol_Init();
-    Protocol_SetFrameHandler(Firmware_OnProtocolFrame);
-
     TimeCore_Init();
+    Protocol_Init();
+    Protocol_SetFrameHandler(ProtocolControl_OnFrame);
+    ProtocolControl_Init();
+
     LOG_Init();
     Display_Init();
     CapTouch_Init();
     TouchButton_Init();
     Door_Init();
-
-    // Display_WriteNumbers(ProtocolStatus_GetCaS1DeciC(), ProtocolStatus_GetCaS2DeciC());
-
-    /*
-     * Configure first (CMD 0x02): without it the Mainboard keeps the damper
-     * and the cabinet LEDs (CaL1/CaL2) disabled. Single damper is fitted.
-     */
-    if (!Protocol_SendConfigureLed(true, true, false))
-    {
-        LOG_INFO(LOG_MODULE_SYSTEM, "Configure LED rejected");
-    }
-
-    if (!Protocol_SendConfigureSingleDamper(true))
-    {
-        LOG_INFO(LOG_MODULE_SYSTEM, "Configure damper rejected");
-    }
-
-    {
-        Protocol_SetIO_t initial_set_io =
-        {
-            .inverter_pwm_rps = FIRMWARE_INIT_INVERTER_RPS,
-            .evf2_duty        = FIRMWARE_INIT_EVF2_DUTY,
-            .evf1_duty        = FIRMWARE_INIT_EVF1_DUTY,
-            .reserved         = 0U,
-            .cof_duty         = FIRMWARE_INIT_COF_DUTY,
-            .valve            = PROTOCOL_VALVE_OFF,
-            .damper           = PROTOCOL_DAMPER_SINGLE_OPEN,
-            .load1            = 0U,
-            .load2            = 0U,
-            .load3            = 0U,
-            .beep_id          = PROTOCOL_BUZZER_ID_POWER_ON,
-            .status_flags     = 0U
-        };
-
-        (void)ProtocolControl_Init(&initial_set_io);
-
-        if (Protocol_SendSetIO(&initial_set_io))
-        {
-            #ifdef DEBUG
-                LOG_INFO(LOG_MODULE_SYSTEM, "SetIO TX test sent");
-            #endif
-        }
-        else
-        {
-            #ifdef DEBUG
-                LOG_INFO(LOG_MODULE_SYSTEM, "SetIO TX test rejected");
-            #endif
-
-        }
-    }
 
     led_timer = TimeCore_CreateTimer(1000);
     TimeCore_StartTimer(led_timer);
@@ -139,19 +66,23 @@ void Firmware_Setup(void)
 void Firmware_Loop(void)
 {
     Protocol_Process();
+    ProtocolControl_Process();
 
     Door_Process();
     TouchButton_Process();
 
-
-    if(TimeCore_ContinousExpiredEvent(led_timer)){
-        // ProtocolControl_SetLoad3EvH1(true);
-        if (Door_IsAnyOpen())
+    if (TimeCore_ContinousExpiredEvent(led_timer))
+    {
+        /* Temperatures only while the Fridge door is open and no set-temperature is shown */
+        if (Door_IsFridgeOpen() && !TouchButton_IsSetWindowActive())
         {
             Display_WriteTemperatures(ProtocolStatus_GetCaS1DeciC(), ProtocolStatus_GetCaS2DeciC());
         }
-        
-        LOG_DEBUG(LOG_MODULE_SYSTEM,"Right: %d Left: %d",ProtocolStatus_IsDoS1(), ProtocolStatus_IsDoS2());
+
+        LOG_DEBUG(LOG_MODULE_SYSTEM, "Sync %lu DoS1:%d DoS2:%d link:%d",
+                  (unsigned long)ProtocolStatus_GetSyncCount(),
+                  ProtocolStatus_IsDoS1(), ProtocolStatus_IsDoS2(),
+                  ProtocolControl_IsLinkAlive());
     }
 
     Display_Update();

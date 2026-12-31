@@ -13,7 +13,7 @@ extern "C" {
 
 /*
  * The Length field is the total frame size in bytes (Header .. CRC_L):
- * SetIO = 18, Version response = 38. The smallest valid frame has no data:
+ * Sync request = 7, Sync response = 34. The smallest valid frame has no data:
  * Header, Length, CheckSum, CMD, CRC_H, CRC_L = 6 bytes.
  */
 #define PROTOCOL_MIN_LENGTH_FIELD          6U
