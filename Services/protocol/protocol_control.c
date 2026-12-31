@@ -60,65 +60,11 @@ static bool Control_IsElapsed(uint32_t since, uint32_t duration)
     return ((uint32_t)(TimeCore_GetTick() - since) >= duration);
 }
 
-static bool Control_NextQueryCabinet(uint8_t *cabinet)
-{
-    if (!ProtocolQuery_IsReady(PROTOCOL_QUERY_CABINET_FREEZER))
-    {
-        *cabinet = PROTOCOL_QUERY_CABINET_FREEZER;
-        return true;
-    }
-
-    if (!ProtocolQuery_IsReady(PROTOCOL_QUERY_CABINET_FRIDGE))
-    {
-        *cabinet = PROTOCOL_QUERY_CABINET_FRIDGE;
-        return true;
-    }
-
-    return false;
-}
-
 static void Control_StartWait(LinkState_t state)
 {
     link_state      = state;
     request_time_ms = TimeCore_GetTick();
     stats.tx_count++;
-}
-
-static bool Control_SendCommand(void)
-{
-    uint16_t frame_length;
-    uint8_t  data[PROTOCOL_LEN_COMMAND_REQ - 6U];
-
-    if (command_tries == 0U)
-    {
-        /* Freeze the collected fields into a frame; later setters go to the next one */
-        data[0] = command_next.set_index_fridge;
-        data[1] = command_next.set_index_freezer;
-        data[2] = command_next.manual_defrost;
-        data[3] = command_next.self_diagnosis;
-        data[4] = command_next.system_reset;
-        data[5] = command_next.buzzer_id;
-
-        if (!Protocol_BuildPacket(PROTOCOL_PKT_COMMAND, data, (uint8_t)sizeof(data),
-                                  command_frame, sizeof(command_frame), &frame_length))
-        {
-            return false;
-        }
-
-    }
-
-    if (!Protocol_SendRaw(command_frame, PROTOCOL_LEN_COMMAND_REQ))
-    {
-        return false;
-    }
-
-    if (command_tries == 0U)
-    {
-        Control_ClearNextCommand();
-    }
-    command_tries++;
-    Control_StartWait(LINK_WAIT_COMMAND);
-    return true;
 }
 
 static bool Control_SendSync(void)
@@ -132,18 +78,6 @@ static bool Control_SendSync(void)
 
     sync_requested_once = true;
     Control_StartWait(LINK_WAIT_SYNC);
-    return true;
-}
-
-static bool Control_SendQuery(uint8_t cabinet)
-{
-    if (!Protocol_SendPacket(PROTOCOL_PKT_QUERY, &cabinet, 1U))
-    {
-        return false;
-    }
-
-    query_cabinet = cabinet;
-    Control_StartWait(LINK_WAIT_QUERY);
     return true;
 }
 
@@ -253,8 +187,6 @@ void ProtocolControl_OnFrame(const uint8_t *frame, uint16_t frame_length)
 
 void ProtocolControl_Process(void)
 {
-    uint8_t cabinet;
-
     if (link_state != LINK_IDLE)
     {
         if (Control_IsElapsed(request_time_ms, PROTOCOL_REPLY_TIMEOUT_MS))
@@ -264,40 +196,14 @@ void ProtocolControl_Process(void)
         return;
     }
 
-    /* 1. Master must initiate the link with a Sync request. */
-    if (!sync_requested_once)
-    {
-        (void)Control_SendSync();
-        return;
-    }
-
-    /* 2. Command: user actions go first after the initial Sync handshake. */
-    if (command_pending)
-    {
-        if (Control_SendCommand())
-        {
-            return;
-        }
-        return; /* Keep the queued command; retry after the transient TX/build failure. */
-    }
-
-    /* 3. Firmware timer requests Sync once per second. */
-    if (sync_request_pending)
+    /* Sync-only mode: initial Sync at startup, then timer-requested Sync.
+     * Query and Command packets are intentionally not transmitted. */
+    if (!sync_requested_once || sync_request_pending)
     {
         if (Control_SendSync())
         {
             sync_request_pending = false;
         }
-        return;
-    }
-
-    /* 4. Query the set-temperature arrays until both are known */
-    if (Control_NextQueryCabinet(&cabinet) &&
-        (!query_retry_armed ||
-         Control_IsElapsed(query_retry_time_ms, PROTOCOL_QUERY_RETRY_MS)))
-    {
-        query_retry_armed = false;
-        (void)Control_SendQuery(cabinet);
     }
 }
 
