@@ -27,7 +27,8 @@ uint16_t Protocol_GetRxErrorCount(void);
 /*
  * Frame layout: Header | Length | CheckSum | Type | Data... | CRC_H | CRC_L
  *   Length   = total frame bytes.
- *   CheckSum = 0x100 - sum(Byte0, Byte1, Byte3 .. ByteN)   (CheckSum and CRC bytes excluded)
+ *   CheckSum = 0x100 - sum(Byte0, Byte1, Byte3 .. last data byte)
+ *              (CheckSum and CRC_H/CRC_L excluded; avoids CRC/checksum cycle)
  *   CRC16    = over Byte0 .. ByteN (CheckSum byte included), CRC_H first.
  */
 bool Protocol_BuildPacket(
