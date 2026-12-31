@@ -17,7 +17,7 @@ extern "C" {
  * Header, Length, CheckSum, CMD, CRC_H, CRC_L = 6 bytes.
  */
 #define PROTOCOL_MIN_LENGTH_FIELD          6U
-#define PROTOCOL_MAX_FRAME_SIZE            258U
+#define PROTOCOL_MAX_FRAME_SIZE            34U
 
 void Protocol_Parser_Init(void);
 
