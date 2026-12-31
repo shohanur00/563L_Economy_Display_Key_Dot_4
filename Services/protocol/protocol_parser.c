@@ -47,7 +47,8 @@ bool Protocol_Parser_PushByte(
     {
         length_field = data;
 
-        if (length_field < PROTOCOL_MIN_LENGTH_FIELD)
+        if ((length_field < PROTOCOL_MIN_LENGTH_FIELD) ||
+            (length_field > PROTOCOL_MAX_FRAME_SIZE))
         {
             /* Impossible length: drop the header and hunt for the next one. */
             protocol_frame_index = 0U;
