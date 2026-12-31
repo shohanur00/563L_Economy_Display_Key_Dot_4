@@ -46,6 +46,9 @@ void ProtocolControl_OnFrame(const uint8_t *frame, uint16_t frame_length);
 
 void ProtocolControl_Process(void);
 
+/* Request a Sync frame; transmitted when the link state machine is idle. */
+void ProtocolControl_RequestSync(void);
+
 /* ---- Commands (queued; sent as soon as the link is idle) ---- */
 bool ProtocolControl_SetFridgeIndex(uint8_t index);
 bool ProtocolControl_SetFreezerIndex(uint8_t index);
