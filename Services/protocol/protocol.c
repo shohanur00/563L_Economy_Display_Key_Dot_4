@@ -36,14 +36,13 @@ static uint16_t Protocol_CalculateCRC16(const uint8_t *data, uint16_t length)
     return (uint16_t)(((crc & 0x00FFU) << 8U) | (crc >> 8U));
 }
 
-/* Non-circular checksum rule: sum Byte0, Byte1 and Byte3..last data byte.
- * CRC bytes are excluded because CRC itself covers the CheckSum byte. */
+/* Checksum covers the complete frame, including CRC bytes, except Byte 2. */
 static uint8_t Protocol_CalculateChecksum(const uint8_t *frame, uint16_t frame_length)
 {
     uint16_t index;
     uint8_t  sum = 0U;
 
-    for (index = 0U; index < (uint16_t)(frame_length - 2U); index++)
+    for (index = 0U; index < frame_length; index++)
     {
         if (index != 2U)
         {
@@ -58,6 +57,7 @@ bool Protocol_IsFrameValid(const uint8_t *frame, uint16_t frame_length)
 {
     uint16_t calculated_crc;
     uint16_t received_crc;
+    uint16_t index;
 
     if ((frame == 0) ||
         (frame_length < PROTOCOL_FRAME_MIN_SIZE) ||
@@ -86,9 +86,20 @@ bool Protocol_IsFrameValid(const uint8_t *frame, uint16_t frame_length)
         return false;
     }
 
-    calculated_crc = Protocol_CalculateCRC16(frame, (uint16_t)(frame_length - 2U));
-    received_crc   = (uint16_t)(((uint16_t)frame[frame_length - 2U] << 8U) |
-                                frame[frame_length - 1U]);
+    {
+        uint8_t crc_frame[PROTOCOL_TX_MAX_FRAME_SIZE];
+
+        for (index = 0U; index < frame_length; index++)
+        {
+            crc_frame[index] = frame[index];
+        }
+        /* CRC is calculated with the CheckSum byte cleared. */
+        crc_frame[2] = 0U;
+        calculated_crc = Protocol_CalculateCRC16(crc_frame, (uint16_t)(frame_length - 2U));
+    }
+
+    received_crc = (uint16_t)(((uint16_t)frame[frame_length - 2U] << 8U) |
+                              frame[frame_length - 1U]);
 
     return (calculated_crc == received_crc);
 }
@@ -158,12 +169,13 @@ bool Protocol_BuildPacket(
         frame[4U + index] = data[index];
     }
 
-    /* CheckSum first, then CRC16 over everything before the CRC (CheckSum included) */
-    frame[2] = Protocol_CalculateChecksum(frame, total_length);
-
+    /* Protocol order: CRC16 with CheckSum=0, then CheckSum over full frame
+     * (including CRC bytes) while excluding only Byte 2. */
+    frame[2] = 0U;
     crc = Protocol_CalculateCRC16(frame, (uint16_t)(total_length - 2U));
     frame[total_length - 2U] = (uint8_t)(crc >> 8U);
     frame[total_length - 1U] = (uint8_t)crc;
+    frame[2] = Protocol_CalculateChecksum(frame, total_length);
 
     *frame_length = total_length;
     return true;
