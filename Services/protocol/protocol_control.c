@@ -19,6 +19,7 @@ static uint32_t    last_sync_time_ms;
 static uint32_t    last_reply_time_ms;
 static bool        reply_seen;
 static bool        sync_requested_once;
+static bool        sync_request_pending;
 
 static uint8_t     query_cabinet;         /* cabinet of the Query in flight */
 static uint32_t    query_retry_time_ms;
@@ -187,6 +188,7 @@ void ProtocolControl_Init(void)
     last_reply_time_ms  = 0U;
     reply_seen          = false;
     sync_requested_once = false;
+    sync_request_pending = false;
     query_cabinet       = PROTOCOL_QUERY_CABINET_FRIDGE;
     query_retry_time_ms = 0U;
     query_retry_armed   = false;
@@ -282,10 +284,13 @@ void ProtocolControl_Process(void)
         return; /* Keep the queued command; retry after the transient TX/build failure. */
     }
 
-    /* 3. Repeat Sync periodically; Slave replies to each valid Sync request. */
-    if (Control_IsElapsed(last_sync_time_ms, PROTOCOL_SYNC_PERIOD_MS))
+    /* 3. Firmware timer requests Sync once per second. */
+    if (sync_request_pending)
     {
-        (void)Control_SendSync();
+        if (Control_SendSync())
+        {
+            sync_request_pending = false;
+        }
         return;
     }
 
@@ -302,6 +307,12 @@ void ProtocolControl_Process(void)
 /* ============================================================
  * Public: commands
  * ============================================================ */
+
+void ProtocolControl_RequestSync(void)
+{
+    sync_request_pending = true;
+}
+
 
 bool ProtocolControl_SetFridgeIndex(uint8_t index)
 {
