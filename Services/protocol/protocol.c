@@ -69,6 +69,18 @@ bool Protocol_IsFrameValid(const uint8_t *frame, uint16_t frame_length)
         return false;
     }
 
+    if (((frame[0] == PROTOCOL_HEADER_MASTER_TO_SLAVE) &&
+         !(((frame[3] == PROTOCOL_PKT_SYNC) && (frame_length == PROTOCOL_LEN_SYNC_REQ)) ||
+           ((frame[3] == PROTOCOL_PKT_QUERY) && (frame_length == PROTOCOL_LEN_QUERY_REQ)) ||
+           ((frame[3] == PROTOCOL_PKT_COMMAND) && (frame_length == PROTOCOL_LEN_COMMAND_REQ)))) ||
+        ((frame[0] == PROTOCOL_HEADER_SLAVE_TO_MASTER) &&
+         !(((frame[3] == PROTOCOL_PKT_SYNC) && (frame_length == PROTOCOL_LEN_SYNC_RESP)) ||
+           ((frame[3] == PROTOCOL_PKT_QUERY) && (frame_length == PROTOCOL_LEN_QUERY_RESP)) ||
+           ((frame[3] == PROTOCOL_PKT_COMMAND) && (frame_length == PROTOCOL_LEN_COMMAND_RESP)))))
+    {
+        return false;
+    }
+
     if (frame[2] != Protocol_CalculateChecksum(frame, frame_length))
     {
         return false;
@@ -114,6 +126,14 @@ bool Protocol_BuildPacket(
     }
 
     *frame_length = 0U;
+
+    if (((packet_type == PROTOCOL_PKT_SYNC) && (data_length != 1U)) ||
+        ((packet_type == PROTOCOL_PKT_QUERY) && (data_length != 1U)) ||
+        ((packet_type == PROTOCOL_PKT_COMMAND) && (data_length != 6U)) ||
+        (packet_type > PROTOCOL_PKT_COMMAND))
+    {
+        return false;
+    }
 
     if ((data_length > 0U) && (data == 0))
     {
