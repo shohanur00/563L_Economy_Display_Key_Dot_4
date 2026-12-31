@@ -105,7 +105,6 @@ static bool Control_SendCommand(void)
             return false;
         }
 
-        Control_ClearNextCommand();
     }
 
     if (!Protocol_SendRaw(command_frame, PROTOCOL_LEN_COMMAND_REQ))
@@ -113,6 +112,10 @@ static bool Control_SendCommand(void)
         return false;
     }
 
+    if (command_tries == 0U)
+    {
+        Control_ClearNextCommand();
+    }
     command_tries++;
     Control_StartWait(LINK_WAIT_COMMAND);
     return true;
