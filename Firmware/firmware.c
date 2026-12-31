@@ -28,6 +28,22 @@
 
 static uint8_t led_timer;
 
+static void Firmware_OnProtocolFrame(const uint8_t *frame, uint16_t frame_length)
+{
+    uint16_t i;
+
+    LOG_INFO(LOG_MODULE_SYSTEM, "RX packet len=%u type=0x%X",
+             (unsigned int)frame_length, (unsigned int)frame[3]);
+
+    for (i = 0U; i < frame_length; i++)
+    {
+        LOG_INFO(LOG_MODULE_SYSTEM, "RX[%u]=0x%X",
+                 (unsigned int)i, (unsigned int)frame[i]);
+    }
+
+    ProtocolControl_OnFrame(frame, frame_length);
+}
+
 /* --------------------------------------------------------------------------
  * Public API
  * -------------------------------------------------------------------------- */
@@ -49,7 +65,7 @@ void Firmware_Setup(void)
 
     TimeCore_Init();
     Protocol_Init();
-    Protocol_SetFrameHandler(ProtocolControl_OnFrame);
+    Protocol_SetFrameHandler(Firmware_OnProtocolFrame);
     ProtocolControl_Init();
 
     LOG_Init();
@@ -73,6 +89,7 @@ void Firmware_Loop(void)
 
     if (TimeCore_ContinousExpiredEvent(led_timer))
     {
+        ProtocolControl_RequestSync();
         /* Temperatures only while the Fridge door is open and no set-temperature is shown */
         if (Door_IsFridgeOpen() && !TouchButton_IsSetWindowActive())
         {
