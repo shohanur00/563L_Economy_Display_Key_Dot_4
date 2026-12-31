@@ -79,8 +79,10 @@ void Firmware_Loop(void)
             Display_WriteTemperatures(ProtocolStatus_GetCaS1DeciC(), ProtocolStatus_GetCaS2DeciC());
         }
 
-        LOG_DEBUG(LOG_MODULE_SYSTEM, "Sync %lu DoS1:%d DoS2:%d link:%d",
-                  (unsigned long)ProtocolStatus_GetSyncCount(),
+        LOG_INFO(LOG_MODULE_SYSTEM,"RUNNING...");
+
+        LOG_DEBUG(LOG_MODULE_SYSTEM, "Sync %u DoS1:%d DoS2:%d link:%d",
+                  (unsigned int)ProtocolStatus_GetSyncCount(),
                   ProtocolStatus_IsDoS1(), ProtocolStatus_IsDoS2(),
                   ProtocolControl_IsLinkAlive());
     }
