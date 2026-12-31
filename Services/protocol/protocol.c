@@ -36,7 +36,8 @@ static uint16_t Protocol_CalculateCRC16(const uint8_t *data, uint16_t length)
     return (uint16_t)(((crc & 0x00FFU) << 8U) | (crc >> 8U));
 }
 
-/* Sum of every byte except Byte2 (CheckSum itself) and the two CRC bytes. */
+/* Non-circular checksum rule: sum Byte0, Byte1 and Byte3..last data byte.
+ * CRC bytes are excluded because CRC itself covers the CheckSum byte. */
 static uint8_t Protocol_CalculateChecksum(const uint8_t *frame, uint16_t frame_length)
 {
     uint16_t index;
@@ -60,7 +61,10 @@ bool Protocol_IsFrameValid(const uint8_t *frame, uint16_t frame_length)
 
     if ((frame == 0) ||
         (frame_length < PROTOCOL_FRAME_MIN_SIZE) ||
-        (frame[1] != (uint8_t)frame_length))
+        (frame_length > PROTOCOL_TX_MAX_FRAME_SIZE) ||
+        (frame[1] != (uint8_t)frame_length) ||
+        ((frame[0] != PROTOCOL_HEADER_MASTER_TO_SLAVE) &&
+         (frame[0] != PROTOCOL_HEADER_SLAVE_TO_MASTER)))
     {
         return false;
     }
@@ -147,7 +151,12 @@ bool Protocol_BuildPacket(
 
 bool Protocol_SendRaw(const uint8_t *frame, uint16_t frame_length)
 {
-    if ((frame == 0) || (frame_length < PROTOCOL_FRAME_MIN_SIZE))
+    if ((frame == 0) ||
+        (frame_length < PROTOCOL_FRAME_MIN_SIZE) ||
+        (frame_length > PROTOCOL_TX_MAX_FRAME_SIZE) ||
+        (frame[1] != (uint8_t)frame_length) ||
+        (frame[0] != PROTOCOL_HEADER_MASTER_TO_SLAVE) ||
+        !Protocol_IsFrameValid(frame, frame_length))
     {
         return false;
     }
