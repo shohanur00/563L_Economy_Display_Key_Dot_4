@@ -15,7 +15,6 @@ typedef enum
 
 static LinkState_t link_state;
 static uint32_t    request_time_ms;       /* when the request in flight was sent */
-static uint32_t    last_sync_time_ms;
 static uint32_t    last_reply_time_ms;
 static bool        reply_seen;
 static bool        sync_requested_once;
@@ -131,7 +130,6 @@ static bool Control_SendSync(void)
         return false;
     }
 
-    last_sync_time_ms   = TimeCore_GetTick();
     sync_requested_once = true;
     Control_StartWait(LINK_WAIT_SYNC);
     return true;
@@ -184,7 +182,6 @@ void ProtocolControl_Init(void)
 
     link_state          = LINK_IDLE;
     request_time_ms     = 0U;
-    last_sync_time_ms   = 0U;
     last_reply_time_ms  = 0U;
     reply_seen          = false;
     sync_requested_once = false;
