@@ -17,6 +17,11 @@ static int16_t Codec_GetS16BE(const uint8_t *p)
     return (int16_t)(((uint16_t)p[0] << 8U) | p[1]);
 }
 
+static uint16_t Codec_GetU16BE(const uint8_t *p)
+{
+    return (uint16_t)(((uint16_t)p[0] << 8U) | p[1]);
+}
+
 static uint32_t Codec_GetU32BE(const uint8_t *p)
 {
     return ((uint32_t)p[0] << 24U) | ((uint32_t)p[1] << 16U) |
@@ -46,6 +51,18 @@ bool ProtocolCodec_DecodeSync(const uint8_t *frame, uint16_t frame_length,
         return false;
     }
 
+    /* Reject reserved bits and out-of-range enumerated status values. */
+    if (((frame[14] & 0xFCU) != 0U) ||
+        ((frame[15] & 0xF0U) != 0U) ||
+        (frame[16] > 1U) ||
+        ((frame[20] & 0xFEU) != 0U) ||
+        ((frame[21] & 0xF0U) != 0U) ||
+        ((frame[22] & 0xFEU) != 0U) ||
+        (frame[23] > 1U) || (frame[24] > 2U))
+    {
+        return false;
+    }
+
     out->fc_set_index      = frame[4];
     out->rc_set_index      = frame[5];
     out->fc_temp_q8        = Codec_GetS16BE(&frame[6]);
@@ -65,7 +82,7 @@ bool ProtocolCodec_DecodeSync(const uint8_t *frame, uint16_t frame_length,
     out->system_state      = frame[24];
     out->packet_count      = frame[25];
     out->cb_firmware_crc   = Codec_GetU32BE(&frame[26]);
-    out->cb_parameter_crc  = (uint16_t)Codec_GetS16BE(&frame[30]);
+    out->cb_parameter_crc  = Codec_GetU16BE(&frame[30]);
 
     return true;
 }
