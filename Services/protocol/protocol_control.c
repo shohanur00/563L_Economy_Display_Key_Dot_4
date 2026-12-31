@@ -108,27 +108,41 @@ static bool Control_SendCommand(void)
         Control_ClearNextCommand();
     }
 
+    if (!Protocol_SendRaw(command_frame, PROTOCOL_LEN_COMMAND_REQ))
+    {
+        return false;
+    }
+
     command_tries++;
-    (void)Protocol_SendRaw(command_frame, PROTOCOL_LEN_COMMAND_REQ);
     Control_StartWait(LINK_WAIT_COMMAND);
     return true;
 }
 
-static void Control_SendSync(void)
+static bool Control_SendSync(void)
 {
     uint8_t dummy = 0x00U;
 
-    (void)Protocol_SendPacket(PROTOCOL_PKT_SYNC, &dummy, 1U);
+    if (!Protocol_SendPacket(PROTOCOL_PKT_SYNC, &dummy, 1U))
+    {
+        return false;
+    }
+
     last_sync_time_ms   = TimeCore_GetTick();
     sync_requested_once = true;
     Control_StartWait(LINK_WAIT_SYNC);
+    return true;
 }
 
-static void Control_SendQuery(uint8_t cabinet)
+static bool Control_SendQuery(uint8_t cabinet)
 {
+    if (!Protocol_SendPacket(PROTOCOL_PKT_QUERY, &cabinet, 1U))
+    {
+        return false;
+    }
+
     query_cabinet = cabinet;
-    (void)Protocol_SendPacket(PROTOCOL_PKT_QUERY, &cabinet, 1U);
     Control_StartWait(LINK_WAIT_QUERY);
+    return true;
 }
 
 static void Control_OnTimeout(void)
@@ -214,7 +228,8 @@ void ProtocolControl_OnFrame(const uint8_t *frame, uint16_t frame_length)
 
         case LINK_WAIT_QUERY:
             if ((frame[3] == PROTOCOL_PKT_QUERY) &&
-                ProtocolCodec_DecodeQuery(frame, frame_length, &query))
+                ProtocolCodec_DecodeQuery(frame, frame_length, &query) &&
+                (query.array_len == ((query_cabinet == PROTOCOL_QUERY_CABINET_FRIDGE) ? 8U : 10U)))
             {
                 ProtocolCodec_StoreQuery(query_cabinet, &query);
                 accepted = true;
@@ -254,14 +269,14 @@ void ProtocolControl_Process(void)
         {
             return;
         }
-        command_pending = false;   /* could not build: drop */
+        return; /* Keep the queued command; retry after the transient TX/build failure. */
     }
 
     /* 2. Sync every PROTOCOL_SYNC_PERIOD_MS (the first one immediately) */
     if (!sync_requested_once ||
         Control_IsElapsed(last_sync_time_ms, PROTOCOL_SYNC_PERIOD_MS))
     {
-        Control_SendSync();
+        (void)Control_SendSync();
         return;
     }
 
@@ -271,7 +286,7 @@ void ProtocolControl_Process(void)
          Control_IsElapsed(query_retry_time_ms, PROTOCOL_QUERY_RETRY_MS)))
     {
         query_retry_armed = false;
-        Control_SendQuery(cabinet);
+        (void)Control_SendQuery(cabinet);
     }
 }
 
@@ -281,7 +296,7 @@ void ProtocolControl_Process(void)
 
 bool ProtocolControl_SetFridgeIndex(uint8_t index)
 {
-    if (index >= PROTOCOL_QUERY_ARRAY_MAX) { return false; }
+    if (index >= 8U) { return false; }
     command_next.set_index_fridge = index;
     command_pending = true;
     return true;
