@@ -55,6 +55,9 @@ typedef enum
 {
     GPIO_LED,
     LOG_UART_TX,
+    LOG_UART_RX,
+    COMM_UART_TX,
+    COMM_UART_RX,
     BOOTLOADER_UART_TX,
     BOOTLOADER_UART_RX,
     SOFT_SERIAL_CLK,

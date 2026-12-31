@@ -164,7 +164,7 @@ target_sources(${PROJECT_NAME} PRIVATE
     # -------------------------------------------------------------------------
 
     App/app.c
-    
+
 
 )
 
@@ -219,9 +219,8 @@ if(BOOTLOADER_VALUE EQUAL 1)
         # ---------------------------------------------------------------------
 
         Bootloader/jump/bl_jump.c
-        
 
-    ) 
+    )
 
 else()
 
@@ -235,7 +234,7 @@ else()
         App/app.c
 
 
-        # -------------------------------------------------------------------------
+        # ---------------------------------------------------------------------
         # Logger
         # -------------------------------------------------------------------------
 
@@ -243,9 +242,20 @@ else()
         Services/logger/core/logger_hal.c
         Services/logger/backends/uart/logger_uart.c
 
+        # ---------------------------------------------------------------------
+        # Board Communication Protocol
+        # ---------------------------------------------------------------------
+
+        Services/protocol/protocol.c
+        Services/protocol/protocol_parser.c
+        Services/protocol/protocol_control.c
+        Services/protocol/protocol_codec.c
+
         Drivers/tm1648a/tm1648a.c
         Drivers/softserial/soft_serial.c
-        Drivers/display/display.c
+        Functional/display/display.c
+        Functional/touch_button/touch_button.c
+        Functional/door/door.c
         Drivers/captouch/captouch.c
         Drivers/captouch/captouch_hal.c
 
@@ -273,6 +283,7 @@ target_include_directories(${PROJECT_NAME} PRIVATE
 
     ${CMAKE_CURRENT_SOURCE_DIR}/App
     ${CMAKE_CURRENT_SOURCE_DIR}/Drivers
+    ${CMAKE_CURRENT_SOURCE_DIR}/Functional
     ${CMAKE_CURRENT_SOURCE_DIR}/BSP
 
 
@@ -316,8 +327,18 @@ target_include_directories(${PROJECT_NAME} PRIVATE
 
     ${CMAKE_CURRENT_SOURCE_DIR}/Firmware
 
+    # -------------------------------------------------------------------------
+    # Parameters
+    # -------------------------------------------------------------------------
+    ${CMAKE_CURRENT_SOURCE_DIR}/Parameters
+
+    # -------------------------------------------------------------------------
+    # Functional
+    # -------------------------------------------------------------------------
+    ${CMAKE_CURRENT_SOURCE_DIR}/Functional
+
 )
- 
+
 
 # =============================================================================
 # Compiler Options

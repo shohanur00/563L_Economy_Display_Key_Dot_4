@@ -139,6 +139,8 @@ void TimeCore_ResetAllTimers(void);
  *
  * @return
  * 1 if the timer is expired, otherwise 0.
+ *
+ * @note This is a read-only query. It does not change the timer state.
  */
 uint8_t TimeCore_IsExpired(uint8_t timer_id);
 
