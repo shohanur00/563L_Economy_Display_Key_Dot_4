@@ -265,7 +265,14 @@ void ProtocolControl_Process(void)
         return;
     }
 
-    /* 1. Command: user actions go first */
+    /* 1. Master must initiate the link with a Sync request. */
+    if (!sync_requested_once)
+    {
+        (void)Control_SendSync();
+        return;
+    }
+
+    /* 2. Command: user actions go first after the initial Sync handshake. */
     if (command_pending)
     {
         if (Control_SendCommand())
@@ -275,15 +282,14 @@ void ProtocolControl_Process(void)
         return; /* Keep the queued command; retry after the transient TX/build failure. */
     }
 
-    /* 2. Sync every PROTOCOL_SYNC_PERIOD_MS (the first one immediately) */
-    if (!sync_requested_once ||
-        Control_IsElapsed(last_sync_time_ms, PROTOCOL_SYNC_PERIOD_MS))
+    /* 3. Repeat Sync periodically; Slave replies to each valid Sync request. */
+    if (Control_IsElapsed(last_sync_time_ms, PROTOCOL_SYNC_PERIOD_MS))
     {
         (void)Control_SendSync();
         return;
     }
 
-    /* 3. Query the set-temperature arrays until both are known */
+    /* 4. Query the set-temperature arrays until both are known */
     if (Control_NextQueryCabinet(&cabinet) &&
         (!query_retry_armed ||
          Control_IsElapsed(query_retry_time_ms, PROTOCOL_QUERY_RETRY_MS)))
