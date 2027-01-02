@@ -17,11 +17,38 @@
 
 static uint8_t sync_timer;
 
+#define FIRMWARE_LOG_BYTES_PER_LINE    12U   /* logger line buffer is 128 characters */
+
 /* Valid frames only (CheckSum and CRC16 ok). Decoding comes with the next protocol step. */
 static void Firmware_OnProtocolFrame(const uint8_t *frame, uint16_t frame_length)
 {
+    static const char hex[] = "0123456789ABCDEF";
+    char     line[(3U * FIRMWARE_LOG_BYTES_PER_LINE) + 1U];
+    uint16_t offset;
+    uint16_t i;
+    uint16_t count;
+
     LOG_INFO(LOG_MODULE_SYSTEM, "RX type=0x%X len=%u",
              (unsigned int)frame[3], (unsigned int)frame_length);
+
+    for (offset = 0U; offset < frame_length; offset += FIRMWARE_LOG_BYTES_PER_LINE)
+    {
+        count = (uint16_t)(frame_length - offset);
+        if (count > FIRMWARE_LOG_BYTES_PER_LINE)
+        {
+            count = FIRMWARE_LOG_BYTES_PER_LINE;
+        }
+
+        for (i = 0U; i < count; i++)
+        {
+            line[3U * i]        = hex[frame[offset + i] >> 4U];
+            line[(3U * i) + 1U] = hex[frame[offset + i] & 0x0FU];
+            line[(3U * i) + 2U] = ' ';
+        }
+        line[3U * count] = '\0';
+
+        LOG_INFO(LOG_MODULE_SYSTEM, "RX[%u]: %s", (unsigned int)offset, line);
+    }
 }
 
 void Firmware_Setup(void)
@@ -61,7 +88,15 @@ void Firmware_Loop(void)
     {
         const uint8_t dummy = 0x00U;
 
+        uint16_t checksum_errors = 0U;
+        uint16_t crc_errors      = 0U;
+
         (void)Protocol_SendPacket(PROTOCOL_PKT_SYNC, &dummy, 1U);
+
+        /* Frames dropped for a bad CheckSum / CRC16 never reach the handler above */
+        (void)Protocol_GetRxErrorCounts(&checksum_errors, &crc_errors);
+        LOG_INFO(LOG_MODULE_SYSTEM, "TX Sync, RX bad checksum=%u crc=%u",
+                 (unsigned int)checksum_errors, (unsigned int)crc_errors);
     }
 
     Display_Update();
