@@ -10,51 +10,19 @@
 #include "captouch/captouch.h"
 #include "display/display.h"
 #include "touch_button/touch_button.h"
-#include "door/door.h"
 #include "uart/uart_driver.h"
 #include "protocol/protocol.h"
-#include "protocol/protocol_control.h"
-#include "protocol/protocol_codec.h"
 
-/* --------------------------------------------------------------------------
- * Test UI configuration
- * -------------------------------------------------------------------------- */
+#define FIRMWARE_SYNC_PERIOD_MS    1000U   /* workbook: Master sends Sync every 1 s */
 
+static uint8_t sync_timer;
 
-/* Initial SetIO values sent to the Mainboard after start-up. */
-#define FIRMWARE_INIT_INVERTER_RPS       PROTOCOL_SETIO_INVERTER_RPS_MIN
-#define FIRMWARE_INIT_EVF2_DUTY          0U
-#define FIRMWARE_INIT_EVF1_DUTY          25U
-#define FIRMWARE_INIT_COF_DUTY           25U
-
-/* --------------------------------------------------------------------------
- * State
- * -------------------------------------------------------------------------- */
-
-
-/* Updated by Firmware_OnProtocolFrame(); valid frames only (CheckSum + CRC16 ok). */
-static volatile uint32_t rx_frame_count;
-static volatile uint8_t  rx_last_cmd;
-
-static uint8_t led_timer;
-
-/* --------------------------------------------------------------------------
- * Helpers
- * -------------------------------------------------------------------------- */
-
+/* Valid frames only (CheckSum and CRC16 ok). Decoding comes with the next protocol step. */
 static void Firmware_OnProtocolFrame(const uint8_t *frame, uint16_t frame_length)
 {
-    /* frame[0] = 0x5A, frame[3] = CMD. Heartbeat = CMD 0x03 (S->M, 500 ms). */
-    rx_last_cmd = frame[3];
-    rx_frame_count++;
-
-    (void)ProtocolCodec_OnFrame(frame, frame_length);
+    LOG_INFO(LOG_MODULE_SYSTEM, "RX type=0x%X len=%u",
+             (unsigned int)frame[3], (unsigned int)frame_length);
 }
-
-
-/* --------------------------------------------------------------------------
- * Public API
- * -------------------------------------------------------------------------- */
 
 void Firmware_Setup(void)
 {
@@ -79,79 +47,21 @@ void Firmware_Setup(void)
     Display_Init();
     CapTouch_Init();
     TouchButton_Init();
-    Door_Init();
 
-    // Display_WriteNumbers(ProtocolStatus_GetCaS1DeciC(), ProtocolStatus_GetCaS2DeciC());
-
-    /*
-     * Configure first (CMD 0x02): without it the Mainboard keeps the damper
-     * and the cabinet LEDs (CaL1/CaL2) disabled. Single damper is fitted.
-     */
-    if (!Protocol_SendConfigureLed(true, true, false))
-    {
-        LOG_INFO(LOG_MODULE_SYSTEM, "Configure LED rejected");
-    }
-
-    if (!Protocol_SendConfigureSingleDamper(true))
-    {
-        LOG_INFO(LOG_MODULE_SYSTEM, "Configure damper rejected");
-    }
-
-    {
-        Protocol_SetIO_t initial_set_io =
-        {
-            .inverter_pwm_rps = FIRMWARE_INIT_INVERTER_RPS,
-            .evf2_duty        = FIRMWARE_INIT_EVF2_DUTY,
-            .evf1_duty        = FIRMWARE_INIT_EVF1_DUTY,
-            .reserved         = 0U,
-            .cof_duty         = FIRMWARE_INIT_COF_DUTY,
-            .valve            = PROTOCOL_VALVE_OFF,
-            .damper           = PROTOCOL_DAMPER_SINGLE_OPEN,
-            .load1            = 0U,
-            .load2            = 0U,
-            .load3            = 0U,
-            .beep_id          = PROTOCOL_BUZZER_ID_POWER_ON,
-            .status_flags     = 0U
-        };
-
-        (void)ProtocolControl_Init(&initial_set_io);
-
-        if (Protocol_SendSetIO(&initial_set_io))
-        {
-            #ifdef DEBUG
-                LOG_INFO(LOG_MODULE_SYSTEM, "SetIO TX test sent");
-            #endif
-        }
-        else
-        {
-            #ifdef DEBUG
-                LOG_INFO(LOG_MODULE_SYSTEM, "SetIO TX test rejected");
-            #endif
-
-        }
-    }
-
-    led_timer = TimeCore_CreateTimer(1000);
-    TimeCore_StartTimer(led_timer);
-
+    sync_timer = TimeCore_CreateTimer(FIRMWARE_SYNC_PERIOD_MS);
+    TimeCore_StartTimer(sync_timer);
 }
 
 void Firmware_Loop(void)
 {
     Protocol_Process();
-
-    Door_Process();
     TouchButton_Process();
 
+    if (TimeCore_ContinousExpiredEvent(sync_timer))
+    {
+        const uint8_t dummy = 0x00U;
 
-    if(TimeCore_ContinousExpiredEvent(led_timer)){
-        // ProtocolControl_SetLoad3EvH1(true);
-        if (Door_IsAnyOpen())
-        {
-            Display_WriteTemperatures(ProtocolStatus_GetCaS1DeciC(), ProtocolStatus_GetCaS2DeciC());
-        }
-        
-        LOG_DEBUG(LOG_MODULE_SYSTEM,"Right: %d Left: %d",ProtocolStatus_IsDoS1(), ProtocolStatus_IsDoS2());
+        (void)Protocol_SendPacket(PROTOCOL_PKT_SYNC, &dummy, 1U);
     }
 
     Display_Update();

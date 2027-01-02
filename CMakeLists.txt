@@ -248,14 +248,11 @@ else()
 
         Services/protocol/protocol.c
         Services/protocol/protocol_parser.c
-        Services/protocol/protocol_control.c
-        Services/protocol/protocol_codec.c
 
         Drivers/tm1648a/tm1648a.c
         Drivers/softserial/soft_serial.c
         Functional/display/display.c
         Functional/touch_button/touch_button.c
-        Functional/door/door.c
         Drivers/captouch/captouch.c
         Drivers/captouch/captouch_hal.c
 
