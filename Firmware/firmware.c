@@ -13,7 +13,6 @@
 #include "door/door.h"
 #include "uart/uart_driver.h"
 #include "protocol/protocol.h"
-#include "protocol/protocol_control.h"
 #include "protocol/protocol_codec.h"
 
 /* --------------------------------------------------------------------------
@@ -41,7 +40,6 @@ static void Firmware_OnProtocolFrame(const uint8_t *frame, uint16_t frame_length
                  (unsigned int)i, (unsigned int)frame[i]);
     }
 
-    ProtocolControl_OnFrame(frame, frame_length);
 }
 
 /* --------------------------------------------------------------------------
@@ -66,7 +64,6 @@ void Firmware_Setup(void)
     TimeCore_Init();
     Protocol_Init();
     Protocol_SetFrameHandler(Firmware_OnProtocolFrame);
-    ProtocolControl_Init();
 
     LOG_Init();
     Display_Init();
@@ -82,14 +79,20 @@ void Firmware_Setup(void)
 void Firmware_Loop(void)
 {
     Protocol_Process();
-    ProtocolControl_Process();
 
     Door_Process();
     TouchButton_Process();
 
     if (TimeCore_ContinousExpiredEvent(led_timer))
     {
-        ProtocolControl_RequestSync();
+        /* Send the 7-byte Master Sync request directly over the communication UART. */
+        {
+            static const uint8_t sync_frame[7] =
+            {
+                0xA5U, 0x07U, 0x7EU, 0x00U, 0x00U, 0x69U, 0x6DU
+            };
+            UART_Driver_Write(COMM_UART_INSTANCE, sync_frame, sizeof(sync_frame));
+        }
         /* Temperatures only while the Fridge door is open and no set-temperature is shown */
         if (Door_IsFridgeOpen() && !TouchButton_IsSetWindowActive())
         {
