@@ -164,3 +164,46 @@ bool ProtocolRequest_SetBuzzerTonePowerOn(void)
 {
     return ProtocolRequest_SetBuzzerTone(PROTOCOL_BUZZER_TONE_POWER_ON);
 }
+
+/* Named helpers for each Manual Defrost command. */
+bool ProtocolRequest_SetManualDefrostNoAction(void)
+{
+    return ProtocolRequest_SetManualDefrost(PROTOCOL_MANUAL_DEFROST_NO_ACTION);
+}
+
+bool ProtocolRequest_StartManualDefrost(void)
+{
+    return ProtocolRequest_SetManualDefrost(PROTOCOL_MANUAL_DEFROST_START);
+}
+
+bool ProtocolRequest_StopManualDefrost(void)
+{
+    return ProtocolRequest_SetManualDefrost(PROTOCOL_MANUAL_DEFROST_STOP);
+}
+
+/* Named helpers for each Self-Diagnosis command. */
+bool ProtocolRequest_SetSelfDiagnosisNoAction(void)
+{
+    return ProtocolRequest_SetSelfDiagnosis(PROTOCOL_SELF_DIAGNOSIS_NO_ACTION);
+}
+
+bool ProtocolRequest_StartSelfDiagnosis(void)
+{
+    return ProtocolRequest_SetSelfDiagnosis(PROTOCOL_SELF_DIAGNOSIS_START);
+}
+
+bool ProtocolRequest_StopSelfDiagnosis(void)
+{
+    return ProtocolRequest_SetSelfDiagnosis(PROTOCOL_SELF_DIAGNOSIS_STOP);
+}
+
+/* Named helpers for each System Reset command. */
+bool ProtocolRequest_SetSystemResetNoAction(void)
+{
+    return ProtocolRequest_SetSystemReset(PROTOCOL_SYSTEM_RESET_NO_ACTION);
+}
+
+bool ProtocolRequest_ExecuteSystemReset(void)
+{
+    return ProtocolRequest_SetSystemReset(PROTOCOL_SYSTEM_RESET_EXECUTE);
+}
