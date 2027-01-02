@@ -249,6 +249,7 @@ else()
         Services/protocol/protocol.c
         Services/protocol/protocol_parser.c
         Services/protocol/protocol_codec.c
+        Services/protocol/protocol_request.c
         Services/protocol/protocol_service.c
 
         Drivers/tm1648a/tm1648a.c
