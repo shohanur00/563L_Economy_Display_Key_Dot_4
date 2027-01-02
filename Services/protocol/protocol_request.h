@@ -33,6 +33,18 @@ bool ProtocolRequest_QueryFreezer(void);
  */
 bool ProtocolRequest_SendCommand(const uint8_t *data, uint8_t data_length);
 
+/*
+ * Individual Command APIs.
+ * Each call updates one field and immediately transmits the complete
+ * 6-byte Command Data payload. Other fields retain their previous values.
+ */
+bool ProtocolRequest_SetIndexFridge(uint8_t index);
+bool ProtocolRequest_SetIndexFreezer(uint8_t index);
+bool ProtocolRequest_SetManualDefrost(uint8_t action);
+bool ProtocolRequest_SetSelfDiagnosis(uint8_t action);
+bool ProtocolRequest_SetSystemReset(uint8_t action);
+bool ProtocolRequest_SetBuzzerTone(uint8_t tone);
+
 #ifdef __cplusplus
 }
 #endif
