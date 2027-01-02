@@ -28,6 +28,29 @@ typedef enum
     PROTOCOL_BUZZER_TONE_POWER_ON = 0x04U
 } ProtocolRequest_BuzzerTone_t;
 
+/* Manual defrost command values. */
+typedef enum
+{
+    PROTOCOL_MANUAL_DEFROST_NO_ACTION = 0x00U,
+    PROTOCOL_MANUAL_DEFROST_START     = 0x01U,
+    PROTOCOL_MANUAL_DEFROST_STOP      = 0x02U
+} ProtocolRequest_ManualDefrost_t;
+
+/* Self-diagnosis command values. */
+typedef enum
+{
+    PROTOCOL_SELF_DIAGNOSIS_NO_ACTION = 0x00U,
+    PROTOCOL_SELF_DIAGNOSIS_START     = 0x01U,
+    PROTOCOL_SELF_DIAGNOSIS_STOP      = 0x02U
+} ProtocolRequest_SelfDiagnosis_t;
+
+/* System reset command values. */
+typedef enum
+{
+    PROTOCOL_SYSTEM_RESET_NO_ACTION = 0x00U,
+    PROTOCOL_SYSTEM_RESET_EXECUTE   = 0x01U
+} ProtocolRequest_SystemReset_t;
+
 /* Send the 7-byte Master -> Slave Sync request. */
 bool ProtocolRequest_SendSync(void);
 
@@ -53,6 +76,14 @@ bool ProtocolRequest_SetIndexFreezer(uint8_t index);
 bool ProtocolRequest_SetManualDefrost(uint8_t action);
 bool ProtocolRequest_SetSelfDiagnosis(uint8_t action);
 bool ProtocolRequest_SetSystemReset(uint8_t action);
+bool ProtocolRequest_SetManualDefrostNoAction(void);
+bool ProtocolRequest_StartManualDefrost(void);
+bool ProtocolRequest_StopManualDefrost(void);
+bool ProtocolRequest_SetSelfDiagnosisNoAction(void);
+bool ProtocolRequest_StartSelfDiagnosis(void);
+bool ProtocolRequest_StopSelfDiagnosis(void);
+bool ProtocolRequest_SetSystemResetNoAction(void);
+bool ProtocolRequest_ExecuteSystemReset(void);
 bool ProtocolRequest_SetBuzzerTone(uint8_t tone);
 bool ProtocolRequest_SetBuzzerToneNone(void);
 bool ProtocolRequest_SetBuzzerToneOnce(void);
