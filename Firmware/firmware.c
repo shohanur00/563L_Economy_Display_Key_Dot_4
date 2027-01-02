@@ -21,42 +21,12 @@ static uint8_t sync_timer;
 static Protocol_SyncData_t sync_data;   /* latest decoded Sync reply */
 static bool                sync_valid;  /* true once a reply has been decoded */
 
-#define FIRMWARE_LOG_BYTES_PER_LINE    12U   /* logger line buffer is 128 characters */
-
-/* Valid frames only (CheckSum and CRC16 ok). Decoding comes with the next protocol step. */
+/* Valid frames only (CheckSum and CRC16 ok) */
 static void Firmware_OnProtocolFrame(const uint8_t *frame, uint16_t frame_length)
 {
-    static const char hex[] = "0123456789ABCDEF";
-    char     line[(3U * FIRMWARE_LOG_BYTES_PER_LINE) + 1U];
-    uint16_t offset;
-    uint16_t i;
-    uint16_t count;
-
-    LOG_INFO(LOG_MODULE_SYSTEM, "RX type=0x%X len=%u",
-             (unsigned int)frame[3], (unsigned int)frame_length);
-
     if (ProtocolCodec_DecodeSync(frame, frame_length, &sync_data))
     {
         sync_valid = true;
-    }
-
-    for (offset = 0U; offset < frame_length; offset += FIRMWARE_LOG_BYTES_PER_LINE)
-    {
-        count = (uint16_t)(frame_length - offset);
-        if (count > FIRMWARE_LOG_BYTES_PER_LINE)
-        {
-            count = FIRMWARE_LOG_BYTES_PER_LINE;
-        }
-
-        for (i = 0U; i < count; i++)
-        {
-            line[3U * i]        = hex[frame[offset + i] >> 4U];
-            line[(3U * i) + 1U] = hex[frame[offset + i] & 0x0FU];
-            line[(3U * i) + 2U] = ' ';
-        }
-        line[3U * count] = '\0';
-
-        LOG_INFO(LOG_MODULE_SYSTEM, "RX[%u]: %s", (unsigned int)offset, line);
     }
 }
 
