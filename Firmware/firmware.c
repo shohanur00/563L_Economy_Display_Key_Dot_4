@@ -72,7 +72,7 @@ void Firmware_Setup(void)
     TouchButton_Init();
     Door_Init();
 
-    led_timer = TimeCore_CreateTimer(1000);
+    led_timer = TimeCore_CreateTimer(1500);
     TimeCore_StartTimer(led_timer);
 
 }
@@ -90,7 +90,7 @@ void Firmware_Loop(void)
         {
             static const uint8_t sync_frame[7] =
             {
-                0xA5U, 0x07U, 0x54U, 0x00U, 0x00U, 0x28U, 0xBDU
+                0xA5U, 0x07U, 0x7EU, 0x00U, 0x00U, 0x69U, 0x6DU
             };
             UART_Driver_Write(COMM_UART_INSTANCE, sync_frame, sizeof(sync_frame));
         }
