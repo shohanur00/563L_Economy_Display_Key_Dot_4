@@ -12,10 +12,14 @@
 #include "touch_button/touch_button.h"
 #include "uart/uart_driver.h"
 #include "protocol/protocol.h"
+#include "protocol/protocol_codec.h"
 
 #define FIRMWARE_SYNC_PERIOD_MS    1000U   /* workbook: Master sends Sync every 1 s */
 
 static uint8_t sync_timer;
+
+static Protocol_SyncData_t sync_data;   /* latest decoded Sync reply */
+static bool                sync_valid;  /* true once a reply has been decoded */
 
 #define FIRMWARE_LOG_BYTES_PER_LINE    12U   /* logger line buffer is 128 characters */
 
@@ -30,6 +34,11 @@ static void Firmware_OnProtocolFrame(const uint8_t *frame, uint16_t frame_length
 
     LOG_INFO(LOG_MODULE_SYSTEM, "RX type=0x%X len=%u",
              (unsigned int)frame[3], (unsigned int)frame_length);
+
+    if (ProtocolCodec_DecodeSync(frame, frame_length, &sync_data))
+    {
+        sync_valid = true;
+    }
 
     for (offset = 0U; offset < frame_length; offset += FIRMWARE_LOG_BYTES_PER_LINE)
     {
@@ -97,6 +106,29 @@ void Firmware_Loop(void)
         (void)Protocol_GetRxErrorCounts(&checksum_errors, &crc_errors);
         LOG_INFO(LOG_MODULE_SYSTEM, "TX Sync, RX bad checksum=%u crc=%u",
                  (unsigned int)checksum_errors, (unsigned int)crc_errors);
+
+        if (sync_valid)
+        {
+            /* temperatures in 0.1 degC */
+            LOG_INFO(LOG_MODULE_SYSTEM, "FC=%d RC=%d DE=%d AM=%d set=%u/%u door=0x%X defr=0x%X",
+                     (int)ProtocolCodec_Q8ToDeciC(sync_data.fc_temp_q8),
+                     (int)ProtocolCodec_Q8ToDeciC(sync_data.rc_temp_q8),
+                     (int)ProtocolCodec_Q8ToDeciC(sync_data.df_temp_q8),
+                     (int)ProtocolCodec_Q8ToDeciC(sync_data.ams_temp_q8),
+                     (unsigned int)sync_data.fc_set_index, (unsigned int)sync_data.rc_set_index,
+                     (unsigned int)sync_data.door_status, (unsigned int)sync_data.defrost_status);
+            LOG_INFO(LOG_MODULE_SYSTEM, "diag=0x%X/%u ins=%u err=0x%X/0x%X prod=%u comm=%u state=%u cnt=%u",
+                     (unsigned int)sync_data.self_diag, (unsigned int)sync_data.self_diag_seconds,
+                     (unsigned int)sync_data.ins,
+                     (unsigned int)sync_data.periph_fan_error, (unsigned int)sync_data.periph_ntc_error,
+                     (unsigned int)sync_data.production_mode, (unsigned int)sync_data.comm_error,
+                     (unsigned int)sync_data.system_state, (unsigned int)sync_data.packet_count);
+            LOG_INFO(LOG_MODULE_SYSTEM, "CB fwCRC=0x%X%X parCRC=0x%X",
+                     (unsigned int)(sync_data.cb_firmware_crc >> 16U),
+                     (unsigned int)(sync_data.cb_firmware_crc & 0xFFFFU),
+                     (unsigned int)sync_data.cb_parameter_crc);
+            sync_valid = false;   /* next line only after a fresh reply */
+        }
     }
 
     Display_Update();
