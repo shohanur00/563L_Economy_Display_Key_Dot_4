@@ -5,7 +5,7 @@
 #include "timecore/timecore.h"
 #include "logger/frontend/logger.h"
 
-#define PROTOCOL_SERVICE_SYNC_PERIOD_MS    1000U   /* workbook: Master sends Sync every 1 s */
+#define PROTOCOL_SERVICE_SYNC_PERIOD_MS    500U   /* workbook: Master sends Sync every 1 s */
 
 static uint8_t             sync_timer;
 static Protocol_SyncData_t sync_data;
@@ -77,6 +77,7 @@ void ProtocolService_Process(void)
         sync_valid = false;   /* fresh again only after the next reply */
     }
 }
+
 
 bool     ProtocolService_IsValid(void)            { return sync_valid; }
 
