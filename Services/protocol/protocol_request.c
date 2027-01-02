@@ -31,13 +31,30 @@ static bool ProtocolRequest_UpdateCommandField(
     uint8_t value
 )
 {
-    protocol_request_command_data[field] = value;
+    uint8_t command_data[PROTOCOL_REQUEST_COMMAND_DATA_LENGTH];
+    uint8_t index;
 
-    return Protocol_SendPacket(
-        PROTOCOL_PKT_COMMAND,
-        protocol_request_command_data,
-        PROTOCOL_REQUEST_COMMAND_DATA_LENGTH
-    );
+    for (index = 0U; index < PROTOCOL_REQUEST_COMMAND_DATA_LENGTH; index++)
+    {
+        command_data[index] = protocol_request_command_data[index];
+    }
+
+    command_data[field] = value;
+
+    if (!Protocol_SendPacket(
+            PROTOCOL_PKT_COMMAND,
+            command_data,
+            PROTOCOL_REQUEST_COMMAND_DATA_LENGTH))
+    {
+        return false;
+    }
+
+    for (index = 0U; index < PROTOCOL_REQUEST_COMMAND_DATA_LENGTH; index++)
+    {
+        protocol_request_command_data[index] = command_data[index];
+    }
+
+    return true;
 }
 
 /* Sync request contains one reserved/dummy data byte (0x00). */
