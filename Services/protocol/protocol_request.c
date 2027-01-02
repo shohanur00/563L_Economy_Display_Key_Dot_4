@@ -138,3 +138,29 @@ bool ProtocolRequest_SetBuzzerTone(uint8_t tone)
 
     return ProtocolRequest_UpdateCommandField(PROTOCOL_COMMAND_INDEX_BUZZER_TONE, tone);
 }
+
+/* Named helpers for each supported buzzer tone. */
+bool ProtocolRequest_SetBuzzerToneNone(void)
+{
+    return ProtocolRequest_SetBuzzerTone(PROTOCOL_BUZZER_TONE_NONE);
+}
+
+bool ProtocolRequest_SetBuzzerToneOnce(void)
+{
+    return ProtocolRequest_SetBuzzerTone(PROTOCOL_BUZZER_TONE_ONCE);
+}
+
+bool ProtocolRequest_SetBuzzerToneTwice(void)
+{
+    return ProtocolRequest_SetBuzzerTone(PROTOCOL_BUZZER_TONE_TWICE);
+}
+
+bool ProtocolRequest_SetBuzzerToneThrice(void)
+{
+    return ProtocolRequest_SetBuzzerTone(PROTOCOL_BUZZER_TONE_THRICE);
+}
+
+bool ProtocolRequest_SetBuzzerTonePowerOn(void)
+{
+    return ProtocolRequest_SetBuzzerTone(PROTOCOL_BUZZER_TONE_POWER_ON);
+}
