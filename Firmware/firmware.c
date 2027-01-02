@@ -13,6 +13,7 @@
 #include "door/door.h"
 #include "uart/uart_driver.h"
 #include "protocol/protocol.h"
+#include "protocol/protocol_control.h"
 #include "protocol/protocol_codec.h"
 
 /* --------------------------------------------------------------------------
@@ -89,22 +90,22 @@ void Firmware_Loop(void)
         {
             static const uint8_t sync_frame[7] =
             {
-                0xA5U, 0x07U, 0x7EU, 0x00U, 0x00U, 0x69U, 0x6DU
+                0xA5U, 0x07U, 0x54U, 0x00U, 0x00U, 0x28U, 0xBDU
             };
             UART_Driver_Write(COMM_UART_INSTANCE, sync_frame, sizeof(sync_frame));
         }
         /* Temperatures only while the Fridge door is open and no set-temperature is shown */
-        if (Door_IsFridgeOpen() && !TouchButton_IsSetWindowActive())
-        {
-            Display_WriteTemperatures(ProtocolStatus_GetCaS1DeciC(), ProtocolStatus_GetCaS2DeciC());
-        }
+        // if (Door_IsFridgeOpen() && !TouchButton_IsSetWindowActive())
+        // {
+        //     Display_WriteTemperatures(ProtocolStatus_GetCaS1DeciC(), ProtocolStatus_GetCaS2DeciC());
+        // }
 
-        LOG_INFO(LOG_MODULE_SYSTEM,"RUNNING...");
+        // LOG_INFO(LOG_MODULE_SYSTEM,"RUNNING...");
 
-        LOG_DEBUG(LOG_MODULE_SYSTEM, "Sync %u DoS1:%d DoS2:%d link:%d",
-                  (unsigned int)ProtocolStatus_GetSyncCount(),
-                  ProtocolStatus_IsDoS1(), ProtocolStatus_IsDoS2(),
-                  ProtocolControl_IsLinkAlive());
+        // LOG_DEBUG(LOG_MODULE_SYSTEM, "Sync %u DoS1:%d DoS2:%d link:%d",
+        //           (unsigned int)ProtocolStatus_GetSyncCount(),
+        //           ProtocolStatus_IsDoS1(), ProtocolStatus_IsDoS2(),
+        //           ProtocolControl_IsLinkAlive());
     }
 
     Display_Update();
