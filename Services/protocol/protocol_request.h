@@ -18,6 +18,16 @@ typedef enum
     PROTOCOL_REQUEST_QUERY_FREEZER = 0x01U
 } ProtocolRequest_QueryCabinet_t;
 
+/* Buzzer tone values (Table 4.2). */
+typedef enum
+{
+    PROTOCOL_BUZZER_TONE_NONE     = 0x00U,
+    PROTOCOL_BUZZER_TONE_ONCE     = 0x01U,
+    PROTOCOL_BUZZER_TONE_TWICE    = 0x02U,
+    PROTOCOL_BUZZER_TONE_THRICE   = 0x03U,
+    PROTOCOL_BUZZER_TONE_POWER_ON = 0x04U
+} ProtocolRequest_BuzzerTone_t;
+
 /* Send the 7-byte Master -> Slave Sync request. */
 bool ProtocolRequest_SendSync(void);
 
@@ -44,6 +54,11 @@ bool ProtocolRequest_SetManualDefrost(uint8_t action);
 bool ProtocolRequest_SetSelfDiagnosis(uint8_t action);
 bool ProtocolRequest_SetSystemReset(uint8_t action);
 bool ProtocolRequest_SetBuzzerTone(uint8_t tone);
+bool ProtocolRequest_SetBuzzerToneNone(void);
+bool ProtocolRequest_SetBuzzerToneOnce(void);
+bool ProtocolRequest_SetBuzzerToneTwice(void);
+bool ProtocolRequest_SetBuzzerToneThrice(void);
+bool ProtocolRequest_SetBuzzerTonePowerOn(void);
 
 #ifdef __cplusplus
 }
